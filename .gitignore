@@ -11,3 +11,6 @@ credentials.json
 token.json
 *.token
 .DS_Store
+
+# Generated data (recreate with: uv run python -m smart_study_planner.data.generator)
+data/processed/
