@@ -225,8 +225,31 @@ class SubjectDecision:
 
 `posteriors` must contain at least `ExamSuccess`, `PredictedStress`,
 `SubjectReadiness` and `CrammingRisk` for each of the three actions.
-Until the model exists, the planner is tested with hand-made
-`SubjectDecision` objects that are clearly labelled as test fixtures.
+
+Because of the remaining-hours rule (D2), the planner cannot receive all
+decisions at once: each subject's `AvailableStudyTime` depends on the
+sessions already chosen. The model therefore exposes **one function that
+the planner calls once per subject**, nearest exam first:
+
+```python
+def decide_subject(subject_id: str, evidence: dict[str, str]) -> SubjectDecision: ...
+```
+
+`evidence` holds state names (not raw numbers), including the updated
+`AvailableStudyTime` and one `TopicDifficulty_Ti` / `CurrentMastery_Ti`
+pair per topic. The planner subtracts the chosen action's hours and
+calls it again for the next subject.
+
+Until the model exists, the planner is tested with a stand-in
+`decide_subject` that is clearly labelled as a test fixture.
+
+**Shared code:** state names are defined once, in `STATES` in
+`src/smart_study_planner/bayesian_network/network.py`. The D6 bin
+functions, `round_half_up`, the D3 aggregation chain, the D5 workload
+table and the remaining-hours rule live in
+`src/smart_study_planner/states.py`, which reads its state names from
+`STATES`. The generator, the loader and the model all import from these
+two files instead of keeping their own copies.
 
 ---
 
