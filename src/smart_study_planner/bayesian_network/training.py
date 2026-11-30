@@ -14,9 +14,9 @@ are state names.
 from itertools import product
 
 import pandas as pd
-from pgmpy.estimators import BayesianEstimator
 from pgmpy.factors.discrete import TabularCPD
 from pgmpy.models import DiscreteBayesianNetwork
+from pgmpy.parameter_estimator import DiscreteBayesianEstimator
 
 from smart_study_planner.bayesian_network.cpds import hand_cpds, variable_type
 from smart_study_planner.bayesian_network.network import STATES, build_network
@@ -65,10 +65,13 @@ def learn_template_cpds(topic_df: pd.DataFrame, subject_df: pd.DataFrame,
     for child, parents in LEARNED_FAMILIES.items():
         data = _family_data(child, topic_df, subject_df)
         family = DiscreteBayesianNetwork([(p, child) for p in parents])
-        estimator = BayesianEstimator(
-            family, data, state_names={c: STATES[c] for c in [child, *parents]}
-        )
-        learned[child] = estimator.estimate_cpd(child, prior_type="dirichlet", pseudo_counts=alpha)
+        estimator = DiscreteBayesianEstimator(
+            state_names={c: STATES[c] for c in [child, *parents]},
+            prior_type="dirichlet",
+            pseudo_counts=alpha,
+        ).fit(family, data)
+        # fit() learns every node of the small family network; keep only the child.
+        learned[child] = next(c for c in estimator.parameters_ if c.variable == child)
     return learned
 
 
