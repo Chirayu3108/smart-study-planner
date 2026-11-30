@@ -49,6 +49,8 @@ ROOT_ORDER = ["CurrentMastery", "TopicDifficulty", "StudyConsistency", "SleepQua
               "StudyAction", "DaysToExam", "SubjectDifficulty", "AvailableStudyTime",
               "CurrentStress"]
 GAP = 1.4  # minimum horizontal distance between nodes in a row
+NODE_SIZE = 3200  # marker area in points²
+FIG_SIZE = (18, 10)  # inches
 
 
 def layout(graph: nx.DiGraph) -> dict[str, tuple[float, float]]:
@@ -79,18 +81,34 @@ def plot_network(model, path: Path = FIGURE_PATH) -> Path:
     graph = nx.DiGraph(model.edges())
     pos = layout(graph)
 
-    fig = Figure(figsize=(18, 10))
+    fig = Figure(figsize=FIG_SIZE)
     ax = fig.add_subplot()
     # Edges that skip a row are curved, so they don't run straight behind a node
     # in between (which would look like an edge from that node).
+    # Arrows stop at a circle of the node's size, but a square's edge is further
+    # away the closer the arrow comes to a corner. So for square targets, stop at
+    # the square's edge along the arrow's direction (half-side / max(|cos|, |sin|)),
+    # using the figure's scale to get the on-screen angle.
+    xs, ys = [x for x, _ in pos.values()], [y for _, y in pos.values()]
+    sx, sy = FIG_SIZE[0] / (max(xs) - min(xs)), FIG_SIZE[1] / (max(ys) - min(ys))
+    half_side = NODE_SIZE ** 0.5 / 2
+
+    def margin(u, v):
+        if ROLES[role(model, v)][1] != "s":
+            return 0
+        dx, dy = (pos[v][0] - pos[u][0]) * sx, (pos[v][1] - pos[u][1]) * sy
+        return half_side * (dx * dx + dy * dy) ** 0.5 / max(abs(dx), abs(dy))
+
     for skips_row, rad in [(False, 0.0), (True, 0.25)]:
         edges = [(u, v) for u, v in graph.edges() if (pos[u][1] - pos[v][1] > 1) == skips_row]
-        nx.draw_networkx_edges(graph, pos, edgelist=edges, ax=ax, node_size=3200, arrowsize=14,
-                               edge_color="#666666", connectionstyle=f"arc3,rad={rad}")
+        margins = [margin(u, v) for u, v in edges]
+        nx.draw_networkx_edges(graph, pos, edgelist=edges, ax=ax, node_size=NODE_SIZE,
+                               arrowsize=14, edge_color="#666666", min_target_margin=margins,
+                               connectionstyle=f"arc3,rad={rad}")
     for name, (colour, shape, _) in ROLES.items():
         nodes = [n for n in graph if role(model, n) == name]
         nx.draw_networkx_nodes(graph, pos, nodelist=nodes, ax=ax, node_color=colour,
-                               node_shape=shape, node_size=3200, edgecolors="#333333")
+                               node_shape=shape, node_size=NODE_SIZE, edgecolors="#333333")
     labels = {n: n.replace("_", "\n", 1) for n in graph}  # FutureMastery_T1 -> two lines
     nx.draw_networkx_labels(graph, pos, labels, ax=ax, font_size=7)
 
