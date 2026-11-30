@@ -1,0 +1,90 @@
+{
+  "_note": "FICTIONAL SAMPLE DATA for demos and tests. Not real students. Exam dates are fixtures until Google Calendar is connected.",
+  "students": [
+    {
+      "student_id": "S1",
+      "name": "Sample Student A",
+      "days_studied_last_7": 2,
+      "avg_sleep_hours": 6.5,
+      "stress_rating": 7,
+      "free_hours_today": 6,
+      "subjects": [
+        {
+          "subject_id": "COSC329",
+          "name": "Artificial Intelligence",
+          "difficulty_rating": 4,
+          "exam_date": "2026-12-03",
+          "topics": [
+            {"topic_id": "BN", "name": "Bayesian Networks", "difficulty_rating": 4, "mastery_percent": 45},
+            {"topic_id": "VE", "name": "Variable Elimination", "difficulty_rating": 5, "mastery_percent": 30},
+            {"topic_id": "EU", "name": "Expected Utility", "difficulty_rating": 3, "mastery_percent": 60}
+          ]
+        },
+        {
+          "subject_id": "MATH221",
+          "name": "Linear Algebra",
+          "difficulty_rating": 3,
+          "exam_date": "2026-12-09",
+          "topics": [
+            {"topic_id": "Vectors", "name": "Vectors and Spans", "difficulty_rating": 2, "mastery_percent": 80},
+            {"topic_id": "Eigen", "name": "Eigenvalues", "difficulty_rating": 4, "mastery_percent": 55},
+            {"topic_id": "Ortho", "name": "Orthogonality", "difficulty_rating": 3, "mastery_percent": 65}
+          ]
+        },
+        {
+          "subject_id": "ENGL112",
+          "name": "Academic Writing",
+          "difficulty_rating": 2,
+          "exam_date": "2026-12-18",
+          "topics": [
+            {"topic_id": "Thesis", "name": "Thesis Statements", "difficulty_rating": 2, "mastery_percent": 85},
+            {"topic_id": "Cite", "name": "Citations", "difficulty_rating": 1, "mastery_percent": 90},
+            {"topic_id": "Argue", "name": "Argument Structure", "difficulty_rating": 3, "mastery_percent": 70}
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "S2",
+      "name": "Sample Student B",
+      "days_studied_last_7": 6,
+      "avg_sleep_hours": 8,
+      "stress_rating": 3,
+      "free_hours_today": 3,
+      "subjects": [
+        {
+          "subject_id": "COSC329",
+          "name": "Artificial Intelligence",
+          "difficulty_rating": 4,
+          "exam_date": "2026-12-02",
+          "topics": [
+            {"topic_id": "BN", "name": "Bayesian Networks", "difficulty_rating": 4, "mastery_percent": 78},
+            {"topic_id": "VE", "name": "Variable Elimination", "difficulty_rating": 5, "mastery_percent": 70},
+            {"topic_id": "EU", "name": "Expected Utility", "difficulty_rating": 3, "mastery_percent": 85}
+          ]
+        },
+        {
+          "subject_id": "STAT230",
+          "name": "Probability",
+          "difficulty_rating": 3,
+          "exam_date": "2026-12-03",
+          "topics": [
+            {"topic_id": "Bayes", "name": "Bayes Rule", "difficulty_rating": 3, "mastery_percent": 72},
+            {"topic_id": "RV", "name": "Random Variables", "difficulty_rating": 3, "mastery_percent": 50},
+            {"topic_id": "CLT", "name": "Central Limit Theorem", "difficulty_rating": 4, "mastery_percent": 40}
+          ]
+        },
+        {
+          "subject_id": "MATH221",
+          "name": "Linear Algebra",
+          "difficulty_rating": 3,
+          "exam_date": "2026-12-04",
+          "topics": [
+            {"topic_id": "Vectors", "name": "Vectors and Spans", "difficulty_rating": 2, "mastery_percent": 90},
+            {"topic_id": "Eigen", "name": "Eigenvalues", "difficulty_rating": 4, "mastery_percent": 60}
+          ]
+        }
+      ]
+    }
+  ]
+}
