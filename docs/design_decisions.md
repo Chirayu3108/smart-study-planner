@@ -1,0 +1,241 @@
+# Design Decisions (Phase 1)
+
+This document resolves the open design questions in
+`PROJECT_CONTEXT.md` Section 4.3 that block the data schema, the data
+generator and the planner. Each decision lists the reason, so either of us
+can explain it in the presentation.
+
+---
+
+## D1. Variable count
+
+`network_design.md` says "14 conceptual variables + 2 planning variables",
+but the inventory lists **15** names (4 student + 5 subject + 4 topic + 2
+planning). With the additions below (`SubjectMastery`), the model has
+**16 conceptual variable types**.
+
+"Conceptual variable type" means one row in the inventory. The number of
+actual graph nodes is larger, because topic-level variables are repeated
+for every topic (see D2). Reports and slides should always say which of
+the two numbers they mean.
+
+## D2. Multiple subjects and topics
+
+**Decision:** Build **one Bayesian Network per subject**. Student-level
+nodes are shared evidence (the same values are entered into every
+subject's network). Topic-level nodes are repeated once per topic, with
+the topic index as a suffix:
+
+```
+TopicDifficulty_T1, CurrentMastery_T1, FutureMastery_T1
+TopicDifficulty_T2, CurrentMastery_T2, FutureMastery_T2
+...
+```
+
+**Why:** One network for all subjects at once would multiply the graph
+size and make inference and explanation harder. Per-subject networks
+reuse the same structure and CPTs, and a student with any number of
+subjects is handled by running the same model once per subject.
+
+**Known limitation:** the per-subject model does not see the total
+workload across all subjects. The planner is responsible for
+keeping the combined schedule within the student's available time.
+
+## D3. Combining topics into subject readiness
+
+**Problem:** "FutureMastery (all topics) -> SubjectReadiness" gives
+`SubjectReadiness` a different number of parents for every subject, and
+with 3+ topics its CPT becomes too large to learn.
+
+**Decision:** Add an aggregation variable **`SubjectMastery`**
+(`Low`, `Medium`, `High`) built by a chain of small deterministic
+"rounded average" nodes:
+
+```
+FutureMastery_T1 ─┐
+                  ├─> Agg_1_2 ─┐
+FutureMastery_T2 ─┘            ├─> SubjectMastery   (for 3 topics)
+FutureMastery_T3 ──────────────┘
+```
+
+- States are mapped to numbers `Low=0, Medium=1, High=2`.
+- Each chain node computes `round((k * previous + next) / (k + 1))`,
+  where `k` is the number of topics already combined, so the result
+  approximates the mean mastery of all topics.
+- These CPTs are **manually specified (deterministic)**, not learned.
+- Every chain node has only 2 parents (9 configurations), so it works for
+  any number of topics.
+
+Then: `SubjectMastery, DaysToExam, SubjectDifficulty -> SubjectReadiness`
+(27 parent configurations, learnable).
+
+The data generator uses exactly the same aggregation function, so the
+training data and the model agree.
+
+## D4. Study action semantics
+
+**Decision:**
+- `StudyAction` is chosen **per subject, per planning day**
+  (`IntensiveStudy` = 5 h, `LightReview` = 1 h, `Rest` = 0 h). The same
+  action node is a parent of every topic's `FutureMastery` in that
+  subject.
+- `StudyAction` is a **root node** (no parents) with a uniform
+  placeholder CPD. During decision-making it is **always set as
+  evidence**, once per action, and outcomes are queried for each.
+  Because it has no parents, setting it as evidence is the same as
+  choosing it (no back-door effects), so this is a valid way to compute
+  `P(outcome | evidence, do(action))`.
+- It is never treated as an observed fact about the student.
+- In the synthetic data, the action is assigned **uniformly at random**,
+  like a randomized experiment. This keeps the learned effect of the
+  action on `FutureMastery` free of confounding.
+
+## D5. Connecting stress to the decision
+
+**Problem:** In the current graph, `StudyAction` has no path to
+`PredictedStress`, so stress cannot change the chosen action.
+
+**Decision:** Make `PlannedWorkload` depend on the action:
+
+```
+StudyAction, AvailableStudyTime -> PlannedWorkload
+PlannedWorkload, CurrentStress, SleepQuality -> PredictedStress
+```
+
+`PlannedWorkload` means "planned study hours compared to available
+hours". Its CPT is **deterministic** (manually specified):
+
+| StudyAction    | Available: Low | Available: Medium | Available: High |
+|----------------|----------------|-------------------|-----------------|
+| Rest           | Low            | Low               | Low             |
+| LightReview    | Medium         | Low               | Low             |
+| IntensiveStudy | High           | High              | Medium          |
+
+**Simplification:** remove the edge
+`AvailableStudyTime -> PredictedStress`, because available time already
+affects stress through `PlannedWorkload`. This shrinks the
+`PredictedStress` CPT from 81 to 27 parent configurations.
+
+`PredictedStress` must then appear in the utility function, so a heavy
+plan for an already stressed student can lose to a lighter one.
+
+## D6. Discrete states and bin boundaries
+
+The same functions are used by the data generator, the loader and the
+UI.
+
+| Variable | Raw input | Low / first state | Medium / middle state | High / last state |
+|---|---|---|---|---|
+| `StudyConsistency` | days studied in last 7 | `Low`: 0–2 | `Medium`: 3–4 | `High`: 5–7 |
+| `SleepQuality` | average hours slept per night | `Poor`: < 6 | `Average`: 6 to < 7.5 | `Good`: ≥ 7.5 |
+| `CurrentStress` | self-rating 1–10 | `Low`: 1–3 | `Medium`: 4–6 | `High`: 7–10 |
+| `AvailableStudyTime` | free hours today | `Low`: < 2 | `Medium`: 2 to < 5 | `High`: ≥ 5 |
+| `DaysToExam` | whole days from today to exam | `VerySoon`: 0–3 | `Soon`: 4–10 | `Later`: ≥ 11 |
+| `SubjectDifficulty`, `TopicDifficulty` | rating 1–5 | `Easy`: 1–2 | `Medium`: 3 | `Hard`: 4–5 |
+| `CurrentMastery` | self-assessed or quiz % (0–100) | `Low`: < 50 | `Medium`: 50 to < 75 | `High`: ≥ 75 |
+
+Edge cases:
+- An exam whose date has passed (negative days) is **excluded** from
+  planning, not binned.
+- `AvailableStudyTime` of exactly 5 h is `High`, so a 5-hour intensive
+  session only fits completely on a `High` day.
+- Inputs outside the allowed range are rejected with an error.
+
+All other variables (`FutureMastery`, `SubjectMastery`,
+`SubjectReadiness`, `ExamSuccess`, `CrammingRisk`, `PlannedWorkload`,
+`PredictedStress`) use `Low`, `Medium`, `High`.
+
+## D7. Learned CPTs and data size
+
+**Learned from data (4):**
+
+| Variable | Parents | Parent configurations |
+|---|---|---|
+| `FutureMastery` | CurrentMastery, TopicDifficulty, StudyConsistency, SleepQuality, StudyAction | 243 |
+| `SubjectReadiness` | SubjectMastery, DaysToExam, SubjectDifficulty | 27 |
+| `ExamSuccess` | SubjectReadiness | 3 |
+| `PredictedStress` | PlannedWorkload, CurrentStress, SleepQuality | 27 |
+
+`CrammingRisk` can be a fifth learned CPT if the data allows it.
+Manually specified: root priors, `PlannedWorkload`, the `SubjectMastery`
+aggregation chain, and the `StudyAction` placeholder.
+
+**"More than 10 data points per parameter":** a child with 3 states has 2
+free parameters per parent configuration. We interpret the rule as
+**every parent configuration having more than 10 × 2 = 20 observations**,
+and we target at least **30** for a safety margin. The coverage report
+prints the minimum count for every learned CPT and fails if any
+configuration is below 21.
+
+`FutureMastery` is the hardest: 243 × 30 ≈ 7,300 topic rows minimum,
+spread unevenly. The generator will produce about **20,000 topic rows**
+and check the coverage, increasing the size if needed.
+
+Laplace smoothing alpha: **1** (add-one), applied to every learned CPT.
+
+## D8. Data files (observation unit)
+
+One **observation** = one student, one subject, one planning day.
+
+- `data/processed/subject_observations.csv`: one row per observation.
+  Columns: `observation_id`, `student_id`, `subject_id`, the 4 student
+  variables, `DaysToExam`, `SubjectDifficulty`, `StudyAction`,
+  `PlannedWorkload`, `SubjectMastery`, `SubjectReadiness`, `ExamSuccess`,
+  `CrammingRisk`, `PredictedStress`.
+- `data/processed/topic_observations.csv`: one row per topic in an
+  observation. Columns: `observation_id`, `topic_id`, `TopicDifficulty`,
+  `CurrentMastery`, `FutureMastery`, plus the parent columns needed to
+  learn `FutureMastery` (copied from the observation).
+
+All synthetic files are marked synthetic in `docs/data_dictionary.md`
+and in a comment line of the generator.
+
+## D9. Interface between model and planner
+
+The planner consumes only this result (it never opens pgmpy objects or
+repeats inference). Shape, per subject:
+
+```python
+@dataclass
+class SubjectDecision:
+    subject_id: str
+    evidence: dict[str, str]                           # what was observed
+    posteriors: dict[str, dict[str, dict[str, float]]] # action -> variable -> state -> P
+    expected_utility: dict[str, float]                 # action -> EU
+    best_action: str                                   # argmax of expected_utility
+```
+
+`posteriors` must contain at least `ExamSuccess`, `PredictedStress`,
+`SubjectReadiness` and `CrammingRisk` for each of the three actions.
+Until the model exists, the planner is tested with hand-made
+`SubjectDecision` objects that are clearly labelled as test fixtures.
+
+---
+
+## Graph (one subject, 3 topics)
+
+```mermaid
+graph TD;
+StudyConsistency-->FutureMastery_Ti;
+SleepQuality-->FutureMastery_Ti;
+StudyAction-->FutureMastery_Ti;
+TopicDifficulty_Ti-->FutureMastery_Ti;
+CurrentMastery_Ti-->FutureMastery_Ti;
+FutureMastery_Ti-->SubjectMastery["SubjectMastery (aggregation chain)"];
+SubjectMastery-->SubjectReadiness;
+DaysToExam-->SubjectReadiness;
+SubjectDifficulty-->SubjectReadiness;
+SubjectReadiness-->ExamSuccess;
+DaysToExam-->CrammingRisk;
+SubjectReadiness-->CrammingRisk;
+StudyConsistency-->CrammingRisk;
+StudyAction-->PlannedWorkload;
+AvailableStudyTime-->PlannedWorkload;
+PlannedWorkload-->PredictedStress;
+CurrentStress-->PredictedStress;
+SleepQuality-->PredictedStress;
+```
+
+(`_Ti` stands for each topic T1, T2, T3.) With 3 topics, one subject's
+network has 23 nodes. The graph is acyclic: every edge points from
+inputs/actions toward outcomes, and no outcome feeds back into an input.
