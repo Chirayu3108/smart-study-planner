@@ -1019,9 +1019,9 @@ November 30, 2026. Re-inspect the code before relying on this table.
                              dependencies, starter   
                              structure               
 
-  2\. Project/network design Variable inventory,     **Started; needs
-                             edge list, conceptual   review/finalization**
-                             graph                   
+  2\. Project/network design Variable inventory,     **Design agreed** — see
+                             edge list, conceptual   `design_decisions.md`
+                             graph                   and `network_design.md`
 
   3\. Data                   Source/synthetic        **Not started**
   collection/generation      generator, CSV,         

@@ -37,9 +37,20 @@ size and make inference and explanation harder. Per-subject networks
 reuse the same structure and CPTs, and a student with any number of
 subjects is handled by running the same model once per subject.
 
-**Known limitation:** the per-subject model does not see the total
-workload across all subjects. The planner is responsible for
-keeping the combined schedule within the student's available time.
+**Cross-subject workload (remaining-hours rule):** subjects are decided
+one at a time, nearest exam first. For each subject, `AvailableStudyTime`
+is set from the hours **still free** after the sessions already chosen for
+earlier subjects that day (`max(0, free_hours - committed_hours)`, then
+binned as in D6). So an intensive session for an early exam leaves less
+time for the next subject, which raises its `PlannedWorkload` and
+`PredictedStress` and can change its best action. In the data,
+`AvailableStudyTime` has the same meaning: the free hours left when this
+subject's action is chosen.
+
+**Known limitation:** deciding greedily (one subject at a time) can miss
+the best combined plan across all subjects. Trying every combination
+(3^subjects) is a possible extension. The planner still checks that the
+combined schedule fits in the student's available time.
 
 ## D3. Combining topics into subject readiness
 
@@ -59,9 +70,16 @@ FutureMastery_T3 ──────────────┘
 ```
 
 - States are mapped to numbers `Low=0, Medium=1, High=2`.
-- Each chain node computes `round((k * previous + next) / (k + 1))`,
+- Each chain node computes `floor((k * previous + next) / (k + 1) + 0.5)`,
   where `k` is the number of topics already combined, so the result
   approximates the mean mastery of all topics.
+- **Round halves up, not with Python's `round()`.** `round()` rounds
+  halves to the nearest even number (`round(0.5) = 0`, `round(1.5) = 2`),
+  so Low+Medium would give Low but Medium+High would give High. The
+  generator and the model must share one helper that rounds halves up.
+- With 1 topic, `SubjectMastery` simply copies `FutureMastery_T1`. With 2
+  topics, it is the single chain node. The intermediate `Agg_*` nodes are
+  implementation helpers and are not counted as conceptual variables.
 - These CPTs are **manually specified (deterministic)**, not learned.
 - Every chain node has only 2 parents (9 configurations), so it works for
   any number of topics.
