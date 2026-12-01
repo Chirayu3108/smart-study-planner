@@ -12,7 +12,7 @@ from numbers import Real
 
 from smart_study_planner.bayesian_network.network import STATES
 
-# Low=0, Medium=1, High=2, used by the aggregation chain (D3).
+# Low=0, Medium=1, High=2, used by the SubjectMastery average (D3).
 MASTERY_ORDER = STATES["FutureMastery"]
 
 # Hours of study each action schedules (design decision D4).
@@ -137,34 +137,18 @@ def round_half_up(x: float) -> int:
     return math.floor(x + 0.5)
 
 
-def combine_mastery(previous: str, next_topic: str, k: int) -> str:
-    """One step of the aggregation chain (D3).
-
-    `previous` is the rounded mean of the first `k` topics; the result is
-    floor((k * previous + next) / (k + 1) + 0.5) with Low=0, Medium=1, High=2.
-    Integer arithmetic is used so no floating-point error can flip a half.
-    """
-    if k < 1:
-        raise ValueError(f"k must be at least 1, got {k}")
-    prev_value = MASTERY_ORDER.index(check_state("SubjectMastery", previous))
-    next_value = MASTERY_ORDER.index(check_state("FutureMastery", next_topic))
-    total, count = k * prev_value + next_value, k + 1
-    return MASTERY_ORDER[(2 * total + count) // (2 * count)]
-
-
 def aggregate_mastery(topic_masteries: list[str]) -> str:
-    """SubjectMastery from the topics' FutureMastery states, via the chain (D3).
+    """SubjectMastery = exact mean of the topics' FutureMastery, rounded half up (D3).
 
-    With one topic the state is copied. Because each step rounds, the chain
-    approximates the mean: e.g. [Medium, Low, Low] gives Medium although the
-    exact mean (0.33) would round to Low.
+    Low=0, Medium=1, High=2. Integer arithmetic: floor(total/n + 0.5) ==
+    (2*total + n) // (2*n), so no floating-point error can flip a half.
+    E.g. [Medium, Low, Low] -> mean 0.33 -> Low; [Low, Medium] -> 0.5 -> Medium.
     """
     if not topic_masteries:
         raise ValueError("A subject needs at least one topic")
-    result = check_state("FutureMastery", topic_masteries[0])
-    for k, state in enumerate(topic_masteries[1:], start=1):
-        result = combine_mastery(result, state, k)
-    return result
+    values = [MASTERY_ORDER.index(check_state("FutureMastery", s)) for s in topic_masteries]
+    total, n = sum(values), len(values)
+    return MASTERY_ORDER[(2 * total + n) // (2 * n)]
 
 
 # PlannedWorkload given (StudyAction, AvailableStudyTime) (design decision D5).

@@ -33,7 +33,7 @@ def test_model_can_be_learned_from_real_data(real_data):
     topic_df, subject_df = real_data
     learned = learn_template_cpds(topic_df, subject_df)
     model = build_model(["BN", "VE", "EU"], learned)  # raises if anything is wrong
-    assert len(model.nodes()) == 23
+    assert len(model.nodes()) == 22  # 13 + 3 per topic (single SubjectMastery node, D3)
 
 
 def test_summarize_lists_thin_configurations(real_data):

@@ -55,8 +55,8 @@ them.
      subject gets what is left (remaining-hours rule).
 4. **Topics** get a difficulty and a current mastery (both picked evenly), then
    a `FutureMastery` from the rule below.
-5. `SubjectMastery` is the D3 average of the topics' `FutureMastery`
-   (`states.aggregate_mastery`, topics in order).
+5. `SubjectMastery` is the D3 exact average of the topics' `FutureMastery`,
+   rounded half up (`states.aggregate_mastery`; topic order does not matter).
 6. `SubjectReadiness`, `ExamSuccess` and `PredictedStress` come from the rules
    below. `CrammingRisk` is picked from the hand-written table in `cpds.py`.
 
@@ -133,13 +133,13 @@ Output of `check_data` for seed 329:
 | CPT | Configurations | Fewest rows | Most rows |
 |---|---|---|---|
 | `FutureMastery` | 243 | 79 | 149 |
-| `SubjectReadiness` | 27 | 30 | 550 |
-| `ExamSuccess` | 3 | 1,343 | 4,438 |
+| `SubjectReadiness` | 27 | 43 | 513 |
+| `ExamSuccess` | 3 | 1,489 | 4,261 |
 | `PredictedStress` | 27 | 181 | 576 |
 
 The thinnest configurations are in `SubjectReadiness` where `SubjectMastery`
-is Low and the exam is VerySoon: Low subject mastery is rare because studying
-usually raises mastery.
+is Low (fewest: Low, exam Later, subject Medium, 43 rows): Low subject mastery
+is rare because studying usually raises mastery.
 
 ## 7. Limitations
 

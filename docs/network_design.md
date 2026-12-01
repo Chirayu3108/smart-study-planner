@@ -35,11 +35,10 @@ earlier subjects' sessions (D2, remaining-hours rule).
 | 15 | `PlannedWorkload` | Daily | Low, Medium, High | Deterministic (D5) |
 | 16 | `PredictedStress` | Daily | Low, Medium, High | **Query**, learned |
 
-Bin boundaries for the raw inputs are in D6. The intermediate `Agg_*` nodes in
-the aggregation chain are helpers, not conceptual variables (D3).
+Bin boundaries for the raw inputs are in D6.
 
-**Graph nodes per subject network** with T topics: `13 + 3·T + max(0, T − 2)`.
-For 3 topics, that is **23 nodes**.
+**Graph nodes per subject network** with T topics (1 to 6): `13 + 3·T`.
+For 3 topics, that is **22 nodes**.
 
 ## 3. Edges
 
@@ -50,7 +49,7 @@ For 3 topics, that is **23 nodes**.
 | `StudyConsistency` | `FutureMastery_Ti` | Regular studiers retain and build on material better. |
 | `SleepQuality` | `FutureMastery_Ti` | Sleep supports memory consolidation. |
 | `StudyAction` | `FutureMastery_Ti` | More study time today raises expected mastery. |
-| `FutureMastery_Ti` (via `Agg_*` chain) | `SubjectMastery` | Deterministic rounded mean of topic mastery (D3). |
+| `FutureMastery_Ti` (every topic) | `SubjectMastery` | Deterministic exact rounded mean of topic mastery (D3). |
 | `SubjectMastery` | `SubjectReadiness` | Knowing the topics is the main part of being ready. |
 | `DaysToExam` | `SubjectReadiness` | More time left means more chances to prepare. |
 | `SubjectDifficulty` | `SubjectReadiness` | Harder subjects need more mastery for the same readiness. |
@@ -77,7 +76,7 @@ graph TD;
   StudyConsistency-->FutureMastery_Ti;
   SleepQuality-->FutureMastery_Ti;
   StudyAction-->FutureMastery_Ti;
-  FutureMastery_Ti-->SubjectMastery["SubjectMastery (Agg chain)"];
+  FutureMastery_Ti-->SubjectMastery["SubjectMastery (rounded mean)"];
   SubjectMastery-->SubjectReadiness;
   DaysToExam-->SubjectReadiness;
   SubjectDifficulty-->SubjectReadiness;
@@ -104,7 +103,7 @@ the graph is built (Step 2).
 | Kind | Variables |
 |---|---|
 | **Learned** (Laplace, α = 1, D7) | `FutureMastery` (243 parent configurations), `SubjectReadiness` (27), `ExamSuccess` (3), `PredictedStress` (27) |
-| **Deterministic** | `SubjectMastery` and the `Agg_*` chain (D3), `PlannedWorkload` (D5) |
+| **Deterministic** | `SubjectMastery` (D3), `PlannedWorkload` (D5) |
 | **Hand-specified** | Uniform priors for the root evidence variables, a uniform placeholder for `StudyAction` (D4), and `CrammingRisk` (could become a fifth learned CPT, D7) |
 
 Every learned CPT is shared by all of its instances: every `FutureMastery_Ti`

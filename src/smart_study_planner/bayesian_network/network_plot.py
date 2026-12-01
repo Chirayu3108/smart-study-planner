@@ -34,7 +34,7 @@ def role(model, node: str) -> str:
         return "decision"
     if kind in LEARNED:
         return "learned"
-    if kind in ("SubjectMastery", "Agg", "PlannedWorkload"):
+    if kind in ("SubjectMastery", "PlannedWorkload"):
         return "deterministic"
     if kind == "CrammingRisk":
         return "hand"

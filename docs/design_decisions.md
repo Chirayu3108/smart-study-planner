@@ -59,30 +59,30 @@ combined schedule fits in the student's available time.
 with 3+ topics its CPT becomes too large to learn.
 
 **Decision:** Add an aggregation variable **`SubjectMastery`**
-(`Low`, `Medium`, `High`) built by a chain of small deterministic
-"rounded average" nodes:
+(`Low`, `Medium`, `High`): one deterministic node whose parents are all the
+subject's topic `FutureMastery` nodes, set to their **exact rounded mean**:
 
 ```
 FutureMastery_T1 ─┐
-                  ├─> Agg_1_2 ─┐
-FutureMastery_T2 ─┘            ├─> SubjectMastery   (for 3 topics)
-FutureMastery_T3 ──────────────┘
+FutureMastery_T2 ─┼─> SubjectMastery
+FutureMastery_T3 ─┘
 ```
 
-- States are mapped to numbers `Low=0, Medium=1, High=2`.
-- Each chain node computes `floor((k * previous + next) / (k + 1) + 0.5)`,
-  where `k` is the number of topics already combined, so the result
-  approximates the mean mastery of all topics.
+- States are mapped to numbers `Low=0, Medium=1, High=2`, and
+  `SubjectMastery = floor(mean + 0.5)` (computed with integers:
+  `(2·total + n) // (2·n)`), e.g. [Medium, Low, Low] → 0.33 → Low.
 - **Round halves up, not with Python's `round()`.** `round()` rounds
   halves to the nearest even number (`round(0.5) = 0`, `round(1.5) = 2`),
   so Low+Medium would give Low but Medium+High would give High. The
-  generator and the model must share one helper that rounds halves up.
-- With 1 topic, `SubjectMastery` simply copies `FutureMastery_T1`. With 2
-  topics, it is the single chain node. The intermediate `Agg_*` nodes are
-  implementation helpers and are not counted as conceptual variables.
-- These CPTs are **manually specified (deterministic)**, not learned.
-- Every chain node has only 2 parents (9 configurations), so it works for
-  any number of topics.
+  generator and the model share one helper (`states.aggregate_mastery`).
+- This CPT is **manually specified (deterministic)**, not learned, so its
+  3^T columns need no data. Limit: **at most 6 topics per subject**
+  (729 columns); `build_network` rejects more.
+- **Why not a chain of 2-parent nodes?** An earlier version combined topics
+  two at a time. Each step rounded, and the errors added up: compared with
+  the exact mean, it was wrong for 4/27 combinations with 3 topics, 14/81
+  with 4 and 58/243 (24%) with 5, and the answer depended on topic order.
+  The single node is exact and simpler to explain.
 
 Then: `SubjectMastery, DaysToExam, SubjectDifficulty -> SubjectReadiness`
 (27 parent configurations, learnable).
@@ -176,7 +176,7 @@ All other variables (`FutureMastery`, `SubjectMastery`,
 
 `CrammingRisk` can be a fifth learned CPT if the data allows it.
 Manually specified: root priors, `PlannedWorkload`, the `SubjectMastery`
-aggregation chain, and the `StudyAction` placeholder.
+average, and the `StudyAction` placeholder.
 
 **"More than 10 data points per parameter":** a child with 3 states has 2
 free parameters per parent configuration. We interpret the rule as
@@ -245,7 +245,7 @@ Until the model exists, the planner is tested with a stand-in
 
 **Shared code:** state names are defined once, in `STATES` in
 `src/smart_study_planner/bayesian_network/network.py`. The D6 bin
-functions, `round_half_up`, the D3 aggregation chain, the D5 workload
+functions, `round_half_up`, the D3 `SubjectMastery` average, the D5 workload
 table and the remaining-hours rule live in
 `src/smart_study_planner/states.py`, which reads its state names from
 `STATES`. The generator, the loader and the model all import from these
@@ -288,7 +288,7 @@ SleepQuality-->FutureMastery_Ti;
 StudyAction-->FutureMastery_Ti;
 TopicDifficulty_Ti-->FutureMastery_Ti;
 CurrentMastery_Ti-->FutureMastery_Ti;
-FutureMastery_Ti-->SubjectMastery["SubjectMastery (aggregation chain)"];
+FutureMastery_Ti-->SubjectMastery["SubjectMastery (rounded mean)"];
 SubjectMastery-->SubjectReadiness;
 DaysToExam-->SubjectReadiness;
 SubjectDifficulty-->SubjectReadiness;
@@ -304,5 +304,5 @@ SleepQuality-->PredictedStress;
 ```
 
 (`_Ti` stands for each topic T1, T2, T3.) With 3 topics, one subject's
-network has 23 nodes. The graph is acyclic: every edge points from
+network has 22 nodes. The graph is acyclic: every edge points from
 inputs/actions toward outcomes, and no outcome feeds back into an input.

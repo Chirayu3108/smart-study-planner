@@ -1,7 +1,7 @@
 """Hand-specified CPDs: everything that is NOT learned from data.
 
 - Root evidence variables and StudyAction: uniform (design_decisions.md D4, D7).
-- SubjectMastery and the Agg_* chain: deterministic, via states.combine_mastery (D3).
+- SubjectMastery: deterministic exact rounded mean, via states.aggregate_mastery (D3).
 - PlannedWorkload: deterministic, via states.planned_workload (D5).
 - CrammingRisk: hand-written monotone table (see _cramming_distribution).
 
@@ -14,20 +14,19 @@ from itertools import product
 from pgmpy.factors.discrete import TabularCPD
 from pgmpy.models import DiscreteBayesianNetwork
 
-from smart_study_planner.bayesian_network.network import LMH, STATES
-from smart_study_planner.states import combine_mastery, planned_workload
+from smart_study_planner.bayesian_network.network import STATES
+from smart_study_planner.states import aggregate_mastery, planned_workload
 
 LEARNED = {"FutureMastery", "SubjectReadiness", "ExamSuccess", "PredictedStress"}
 
 
 def variable_type(node: str) -> str:
-    """'FutureMastery_T1' -> 'FutureMastery', 'Agg_1_2' -> 'Agg'."""
+    """'FutureMastery_T1' -> 'FutureMastery'."""
     return node.split("_")[0]
 
 
 def states_of(node: str) -> list[str]:
-    kind = variable_type(node)
-    return LMH if kind == "Agg" else STATES[kind]
+    return STATES[variable_type(node)]
 
 
 def _table_cpd(node: str, parents: list[str], distribution) -> TabularCPD:
@@ -64,21 +63,11 @@ def _uniform_cpd(node: str) -> TabularCPD:
     return _table_cpd(node, [], lambda: [1.0 / n] * n)
 
 
-def _aggregation_cpd(model: DiscreteBayesianNetwork, node: str) -> TabularCPD:
-    """CPD for SubjectMastery or an Agg_1_k chain node (D3)."""
-    parents = sorted(model.get_parents(node))
-    if len(parents) == 1:  # one topic: SubjectMastery copies it
-        return _deterministic_cpd(node, parents, lambda s: s)
-
-    aggs = [p for p in parents if variable_type(p) == "Agg"]
-    if aggs:  # previous = Agg_1_k (mean of k topics), next = a FutureMastery node
-        previous = aggs[0]
-        k = int(previous.split("_")[2])
-    else:  # first link: two topics, k = 1 (the rule is symmetric here)
-        previous, k = parents[0], 1
-    next_topic = next(p for p in parents if p != previous)
+def _subject_mastery_cpd(model: DiscreteBayesianNetwork) -> TabularCPD:
+    """SubjectMastery = exact rounded mean of all topic FutureMastery nodes (D3)."""
+    parents = sorted(model.get_parents("SubjectMastery"))
     return _deterministic_cpd(
-        node, [previous, next_topic], lambda prev, nxt: combine_mastery(prev, nxt, k)
+        "SubjectMastery", parents, lambda *topic_states: aggregate_mastery(list(topic_states))
     )
 
 
@@ -112,8 +101,8 @@ def hand_cpds(model: DiscreteBayesianNetwork) -> list[TabularCPD]:
         kind = variable_type(node)
         if kind in LEARNED:
             continue
-        if kind in ("SubjectMastery", "Agg"):
-            cpds.append(_aggregation_cpd(model, node))
+        if kind == "SubjectMastery":
+            cpds.append(_subject_mastery_cpd(model))
         elif kind == "PlannedWorkload":
             cpds.append(
                 _deterministic_cpd(node, ["StudyAction", "AvailableStudyTime"], planned_workload)

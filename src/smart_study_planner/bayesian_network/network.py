@@ -47,14 +47,19 @@ STATES: dict[str, list[str]] = {
 }
 
 
+# SubjectMastery has one parent per topic, so its deterministic table has 3^T
+# columns (729 for 6 topics). It needs no data, but inference slows beyond this.
+MAX_TOPICS = 6
+
+
 def build_network(topic_ids: list[str]) -> DiscreteBayesianNetwork:
     """Build the graph (no CPDs) for one subject with the given topics.
 
     Topic IDs become node suffixes, e.g. "T1" -> "FutureMastery_T1".
-    They must be unique, alphanumeric, and there must be at least one.
+    They must be unique, alphanumeric, and there must be 1 to MAX_TOPICS.
     """
-    if not topic_ids:
-        raise ValueError("A subject needs at least one topic.")
+    if not 1 <= len(topic_ids) <= MAX_TOPICS:
+        raise ValueError(f"A subject needs 1 to {MAX_TOPICS} topics, got {len(topic_ids)}.")
     if len(set(topic_ids)) != len(topic_ids):
         raise ValueError(f"Duplicate topic IDs: {topic_ids}")
     for t in topic_ids:
@@ -78,28 +83,17 @@ def build_network(topic_ids: list[str]) -> DiscreteBayesianNetwork:
         ("SleepQuality", "PredictedStress"),
     ]
 
-    # Topic level: each topic gets its own FutureMastery with 5 parents.
-    future = []
+    # Topic level: each topic gets its own FutureMastery with 5 parents, and
+    # every FutureMastery is a parent of SubjectMastery (exact rounded mean, D3).
     for t in topic_ids:
         fm = f"FutureMastery_{t}"
-        future.append(fm)
         edges += [
             (f"CurrentMastery_{t}", fm),
             (f"TopicDifficulty_{t}", fm),
             ("StudyConsistency", fm),
             ("SleepQuality", fm),
             ("StudyAction", fm),
+            (fm, "SubjectMastery"),
         ]
-
-    # Aggregation chain (D3): combine topics two parents at a time.
-    # Agg_1_k = rounded mean of topics 1..k; the last link is SubjectMastery.
-    if len(future) == 1:
-        edges.append((future[0], "SubjectMastery"))
-    else:
-        prev = future[0]
-        for k in range(2, len(future) + 1):
-            node = "SubjectMastery" if k == len(future) else f"Agg_1_{k}"
-            edges += [(prev, node), (future[k - 1], node)]
-            prev = node
 
     return DiscreteBayesianNetwork(edges)

@@ -110,11 +110,21 @@ def test_round_half_up_differs_from_python_round():
         (["Low", "Low", "High"], "Medium"),
         (["High", "High", "Low"], "Medium"),  # mean 1.33
         (["High", "High", "Medium"], "High"),  # mean 1.67
-        (["Medium", "Low", "Low"], "Medium"),  # chain approximation, exact mean is Low
+        (["Medium", "Low", "Low"], "Low"),  # mean 0.33 (the old chain gave Medium)
+        (["High", "Low", "Low", "Low", "Low"], "Low"),  # mean 0.4
+        (["Low", "Low", "Medium", "High"], "Medium"),  # mean 0.75
+        (["Low", "High", "High", "Low"], "Medium"),  # mean 1.0
     ],
 )
 def test_aggregate_mastery(topics, expected):
     assert s.aggregate_mastery(topics) == expected
+
+
+def test_aggregate_mastery_ignores_topic_order():
+    from itertools import permutations
+    # The old chain depended on topic order; the exact mean must not.
+    for order in permutations(["Low", "Medium", "High", "High"]):
+        assert s.aggregate_mastery(list(order)) == "Medium"  # mean 1.25
 
 
 def test_aggregate_mastery_rejects_bad_input():
