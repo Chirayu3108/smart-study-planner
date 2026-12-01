@@ -251,6 +251,32 @@ table and the remaining-hours rule live in
 `STATES`. The generator, the loader and the model all import from these
 two files instead of keeping their own copies.
 
+## D10. Utility function and action choice
+
+**Agreed before running any scenarios.** These values must not be changed to
+make a scenario give a particular answer.
+
+```
+EU(a) = Σ P(ExamSuccess=s | e, a)·v(s) − Σ P(PredictedStress=s | e, a)·c(s) − 2·hours(a)
+v (ExamSuccess):     Low 0,  Medium 60, High 100
+c (PredictedStress): Low 0,  Medium 30, High 80
+time cost:           2 per study hour (5 h intensive, 1 h review, 0 h rest)
+```
+
+- A sum of a success term and a stress term only needs the two marginals,
+  not their joint distribution.
+- High stress (80) costs almost as much as the best grade band is worth,
+  so a heavy plan has to buy a real gain in success to win.
+- **Ties** go to the action with fewer hours.
+- **Fit check:** `decide_subject(..., free_hours=h)` reports EU for all three
+  actions but only picks among those whose hours fit in `h` (Rest always
+  fits). The planner passes the hours still free (D2). Without this, the
+  model can recommend a 5-hour session on a day with less than 2 free hours:
+  when current stress is already High, extra workload barely changes
+  `PredictedStress` (it cannot rise above High), so the stress penalty is
+  small. This was found by checking every evidence combination.
+- Implemented in `src/smart_study_planner/decision/utility.py`.
+
 ---
 
 ## Graph (one subject, 3 topics)
