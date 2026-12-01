@@ -124,6 +124,17 @@ def test_subject_with_no_topics():
         read_students(data)
 
 
+def test_too_many_topics():
+    data = sample_data()
+    topics = data["students"][0]["subjects"][0]["topics"]
+    for i in range(7 - len(topics)):
+        new_topic = dict(topics[0])
+        new_topic["topic_id"] = "Extra" + str(i)
+        topics.append(new_topic)
+    with pytest.raises(ValueError, match="at most 6"):
+        read_students(data)
+
+
 def test_bad_student_values():
     data = sample_data()
     data["students"][0]["stress_rating"] = 0

@@ -3,6 +3,7 @@
 # object is made. The bin functions in states.py raise an error for bad values.
 
 from smart_study_planner import states
+from smart_study_planner.bayesian_network.network import MAX_TOPICS
 
 
 class Topic:
@@ -33,6 +34,10 @@ class Subject:
             raise ValueError("Subject ID must not be empty")
         if len(topics) == 0:
             raise ValueError("Subject " + subject_id + " needs at least one topic")
+        # Same limit as build_network (SubjectMastery has one parent per topic).
+        if len(topics) > MAX_TOPICS:
+            raise ValueError("Subject " + subject_id + " has " + str(len(topics))
+                             + " topics; at most " + str(MAX_TOPICS) + " are allowed")
 
         # No two topics in a subject can have the same ID.
         seen_ids = []
