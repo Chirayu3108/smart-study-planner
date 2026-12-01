@@ -1,0 +1,110 @@
+{
+  "_note": "FICTIONAL SCENARIO STUDENTS for docs/scenario_results.md (PROJECT_CONTEXT 3.6). Not real students. 'Today' is fixed at 2026-11-30.",
+  "students": [
+    {
+      "student_id": "SC1",
+      "name": "Low mastery, exam very soon",
+      "days_studied_last_7": 3,
+      "avg_sleep_hours": 7,
+      "stress_rating": 5,
+      "free_hours_today": 6,
+      "subjects": [
+        {
+          "subject_id": "COSC329",
+          "name": "Artificial Intelligence",
+          "difficulty_rating": 3,
+          "exam_date": "2026-12-02",
+          "topics": [
+            {"topic_id": "BN", "name": "Bayesian Networks", "difficulty_rating": 3, "mastery_percent": 35},
+            {"topic_id": "VE", "name": "Variable Elimination", "difficulty_rating": 4, "mastery_percent": 40},
+            {"topic_id": "EU", "name": "Expected Utility", "difficulty_rating": 3, "mastery_percent": 30}
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "SC2",
+      "name": "High mastery, exam further away",
+      "days_studied_last_7": 6,
+      "avg_sleep_hours": 8,
+      "stress_rating": 3,
+      "free_hours_today": 6,
+      "subjects": [
+        {
+          "subject_id": "MATH221",
+          "name": "Linear Algebra",
+          "difficulty_rating": 3,
+          "exam_date": "2026-12-18",
+          "topics": [
+            {"topic_id": "Vectors", "name": "Vectors and Spans", "difficulty_rating": 2, "mastery_percent": 85},
+            {"topic_id": "Eigen", "name": "Eigenvalues", "difficulty_rating": 4, "mastery_percent": 80},
+            {"topic_id": "Ortho", "name": "Orthogonality", "difficulty_rating": 3, "mastery_percent": 90}
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "SC3",
+      "name": "Limited study time and high stress",
+      "days_studied_last_7": 2,
+      "avg_sleep_hours": 5.5,
+      "stress_rating": 9,
+      "free_hours_today": 1.5,
+      "subjects": [
+        {
+          "subject_id": "STAT230",
+          "name": "Probability",
+          "difficulty_rating": 4,
+          "exam_date": "2026-12-06",
+          "topics": [
+            {"topic_id": "Bayes", "name": "Bayes Rule", "difficulty_rating": 3, "mastery_percent": 55},
+            {"topic_id": "RV", "name": "Random Variables", "difficulty_rating": 3, "mastery_percent": 60},
+            {"topic_id": "CLT", "name": "Central Limit Theorem", "difficulty_rating": 4, "mastery_percent": 45}
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "SC4",
+      "name": "Several subjects with exams close together",
+      "days_studied_last_7": 4,
+      "avg_sleep_hours": 6.5,
+      "stress_rating": 6,
+      "free_hours_today": 7,
+      "subjects": [
+        {
+          "subject_id": "COSC329",
+          "name": "Artificial Intelligence",
+          "difficulty_rating": 4,
+          "exam_date": "2026-12-01",
+          "topics": [
+            {"topic_id": "BN", "name": "Bayesian Networks", "difficulty_rating": 4, "mastery_percent": 50},
+            {"topic_id": "VE", "name": "Variable Elimination", "difficulty_rating": 5, "mastery_percent": 45},
+            {"topic_id": "EU", "name": "Expected Utility", "difficulty_rating": 3, "mastery_percent": 60}
+          ]
+        },
+        {
+          "subject_id": "MATH221",
+          "name": "Linear Algebra",
+          "difficulty_rating": 3,
+          "exam_date": "2026-12-02",
+          "topics": [
+            {"topic_id": "Vectors", "name": "Vectors and Spans", "difficulty_rating": 2, "mastery_percent": 65},
+            {"topic_id": "Eigen", "name": "Eigenvalues", "difficulty_rating": 4, "mastery_percent": 70}
+          ]
+        },
+        {
+          "subject_id": "PHYS101",
+          "name": "Mechanics",
+          "difficulty_rating": 3,
+          "exam_date": "2026-12-03",
+          "topics": [
+            {"topic_id": "Kinematics", "name": "Kinematics", "difficulty_rating": 3, "mastery_percent": 40},
+            {"topic_id": "Forces", "name": "Forces", "difficulty_rating": 3, "mastery_percent": 55},
+            {"topic_id": "Energy", "name": "Energy", "difficulty_rating": 4, "mastery_percent": 50}
+          ]
+        }
+      ]
+    }
+  ]
+}

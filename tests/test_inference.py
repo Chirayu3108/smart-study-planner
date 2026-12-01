@@ -62,8 +62,8 @@ def test_more_study_never_lowers_readiness(learned, student, subject):
     # Known Laplace-smoothing artifact (found by this test): when a probability is
     # ~0 in every configuration, the +1 pseudo-count gives configurations with FEWER
     # rows MORE mass. E.g. VerySoon+Hard: P(Readiness=High | SubjectMastery=Low)
-    # = 1/53 (50 rows) but P(... | Medium) = 1/435 (432 rows), so for S1's COSC329
-    # intensive study gives 0.006 vs light review 0.012. Differences below
+    # = 1/69 (66 rows) but P(... | Medium) = 1/442 (439 rows), so for S1's COSC329
+    # intensive 0.005 < light 0.009 < rest 0.013 (all tiny). Differences below
     # TOLERANCE are treated as smoothing noise, not a real reversal.
     TOLERANCE = 0.01
     model, evidence = sample_case(learned, student, subject)
