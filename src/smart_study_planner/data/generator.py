@@ -42,8 +42,13 @@ CONSISTENCY_EFFECT = {"Low": -0.25, "Medium": 0.0, "High": 0.25}
 SLEEP_EFFECT_ON_LEARNING = {"Poor": -0.25, "Average": 0.0, "Good": 0.25}
 TOPIC_DIFFICULTY_EFFECT = {"Easy": 0.25, "Medium": 0.0, "Hard": -0.25}
 
-# SubjectReadiness: base = SubjectMastery level, then add:
-DAYS_EFFECT = {"VerySoon": -0.5, "Soon": 0.0, "Later": 0.5}
+# SubjectReadiness: how much of today's SubjectMastery counts.
+# The more days are left, the more of the gap to High the student can still
+# close later. So with the exam very soon, today's mastery is all that counts,
+# and studying today matters most. With the exam later, it counts half.
+#   expected = weight * SubjectMastery level + (1 - weight) * High level
+MASTERY_WEIGHT = {"VerySoon": 1.0, "Soon": 0.75, "Later": 0.5}
+# then add:
 SUBJECT_DIFFICULTY_EFFECT = {"Easy": 0.5, "Medium": 0.0, "Hard": -0.5}
 
 # ExamSuccess: base = SubjectReadiness level (nothing added).
@@ -88,7 +93,9 @@ def future_mastery(rng, current, difficulty, consistency, sleep, action):
 
 
 def subject_readiness(rng, mastery, days, difficulty):
-    expected = LEVEL[mastery] + DAYS_EFFECT[days] + SUBJECT_DIFFICULTY_EFFECT[difficulty]
+    weight = MASTERY_WEIGHT[days]
+    expected = (weight * LEVEL[mastery] + (1 - weight) * LEVEL["High"]
+                + SUBJECT_DIFFICULTY_EFFECT[difficulty])
     return noisy_state(rng, expected, SPREAD)
 
 

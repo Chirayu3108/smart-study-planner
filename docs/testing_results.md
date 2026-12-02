@@ -13,14 +13,14 @@ should not be edited by hand.
 
 ```bash
 uv sync
-uv run pytest                                    # 217 automated tests
+uv run pytest                                    # 230 automated tests
 uv run python -m smart_study_planner.scenarios   # scenario_results.md + docs/figures/scenario_eu.png
 ```
 
 Both runs are deterministic. Each time, the CPTs are learned from the same
 synthetic data (seed 329).
 
-## 2. Automated tests (217, all passing)
+## 2. Automated tests (230, all passing)
 
 | Area | File | Tests | What is checked |
 |---|---|---|---|
@@ -32,12 +32,13 @@ synthetic data (seed 329).
 | Hand CPDs | `test_cpds.py` | 14 | Normalized, `check_model()`, `SubjectMastery` and workload match the shared rules, `CrammingRisk` monotone |
 | Learning | `test_training.py` | 9 | Exact Laplace values, no zeros, learned effect direction, coverage report, bad data rejected |
 | Inference | `test_inference.py` | 16 | Variable Elimination outputs sum to 1, action and evidence change results, invalid evidence rejected |
-| Utility | `test_utility.py` | 7 | Hand-calculated EU, best = maximum, each action reachable, actions that do not fit are never chosen |
+| Utility | `test_utility.py` | 7 | Hand-calculated EU (with cramming cost), best = maximum, each action reachable, actions that do not fit are never chosen |
 | Explanations | `test_engine.py` | 10 | Text matches the decision, close calls flagged |
 | Planner | `test_planner.py` | 11 | Nearest exam first, hours passed on, never over free time, session times and breaks, finish by 11 pm |
 | Calendar: reading | `test_calendar.py` | 15 | Exam parsing, time zones, paging, API errors, missing or denied login (fake calendar, no account needed) |
-| Calendar: study events | `test_study_events.py` | 9 | Dry run changes nothing, events are tagged, **running twice makes no duplicates**, moved sessions updated, dropped sessions deleted, other students' and exam events untouched (fake calendar) |
+| Calendar: study events | `test_study_events.py` | 14 | Dry run changes nothing, events are tagged, **running twice makes no duplicates**, moved sessions updated, dropped sessions deleted, other students' and exam events untouched; exam dates added once in red, moved when changed, hand-made exam events never changed (fake calendar) |
 | End to end | `test_end_to_end.py` | 3 | Calendar exams -> model -> plan -> calendar events in one run; second run changes nothing; two students share a calendar (fake calendar) |
+| Dashboard | `test_dashboard.py` | 8 | Runs, sliders change the plan, no dates before today, exams read from and sessions added to the calendar without duplicates, Compare page shows the expected actions (fake calendar) |
 | Scenarios | `test_scenarios.py` | 3 | Every subject planned within free hours, sessions only for study actions, figure written |
 | Plot | `test_network_plot.py` | 5 | Every node has a role, no overlaps, parents above children |
 
@@ -47,41 +48,37 @@ synthetic data (seed 329).
 
 | Scenario | Subject | Key evidence | EU Intensive / Light / Rest | Chosen |
 |---|---|---|---|---|
-| SC1: low mastery, exam very soon | COSC329 | mastery Low ×3, exam in 2 days, stress Medium, 6 h free | −6.4 / **4.5** / −0.5 | Light review |
-| SC2: high mastery, exam later | MATH221 | mastery High ×3, exam in 18 days, stress Low, 6 h free | 78.8 / 88.7 / **90.7** | Rest |
-| SC3: little time, high stress | STAT230 | 1.5 h free, stress High, sleep Poor, exam in 6 days | −54.8 (doesn't fit) / **−50.7** / −52.5 | Light review |
-| SC4: three close exams | COSC329 | exam in 1 day, Hard, 7 h free | −3.9 / **−0.2** / −0.9 | Light review |
-| | MATH221 | exam in 2 days, mastery Medium, 6 h free | 31.8 / **46.4** / 23.8 | Light review |
-| | PHYS101 | exam in 3 days, mastery Low/Medium, 5 h free | **18.5** / 17.5 / 11.2 | Intensive study |
+| SC1: low mastery, exam very soon | COSC329 | mastery Low ×3, exam in 2 days, stress Medium, 6 h free | **−14.8** / −16.3 / −29.8 | Intensive study |
+| SC2: high mastery, exam later | MATH221 | mastery High ×3, exam in 18 days, stress Low, 6 h free | 69.4 / 79.3 / **81.3** | Rest |
+| SC3: little time, high stress | STAT230 | 1.5 h free, stress High, sleep Poor, exam in 6 days | −72.6 (doesn't fit) / **−70.2** / −77.2 | Light review |
+| SC4: three close exams | COSC329 | exam in 1 day, Hard, 7 h free | **−15.3** / −16.3 / −23.4 | Intensive study |
+| | MATH221 | exam in 2 days, mastery Medium, 2 h free left | −17.4 (doesn't fit) / **38.1** / 15.5 | Light review |
+| | PHYS101 | exam in 3 days, mastery Low/Medium, 1 h free left | −30.5 (doesn't fit) / −4.3 / **−3.9** | Rest |
 
-**SC1: study a little, even when the exam is close.** Intensive study raises
-P(ExamSuccess = High) from 3% (rest) to 9%, but it also raises P(stress =
-Medium or High) from 56% to 89%, and costs 10 points of time. Light review
-gets part of the gain (5%) for almost no extra stress, so it wins. This answers
-the question the scenario asked: the model does not simply say "study as much
-as possible".
+**SC1: with the exam in 2 days and low mastery, study hard.** Intensive study
+raises P(ExamSuccess = High) from 5% (rest) to 21% and lowers P(CrammingRisk =
+High) from 56% to 41%. It also raises P(stress = Medium or High) from 56% to
+89% and costs 10 points of time, so it only wins by 1.5 points over light
+review. The model weighs the gain against the stress; it does not simply say
+"study as much as possible".
 
 **SC2: when you already know it, rest.** All three actions give the same exam
-outcome (79% High). With mastery already High, `FutureMastery` cannot go any
-higher, so studying only adds time cost and a little stress. Rest wins by 2.0
-points over light review. That gap is exactly the time cost of one hour, so
-the decision rests on the time weight alone.
+outcome (about 73% High). With mastery already High, `FutureMastery` cannot go
+any higher, so studying only adds time cost and a little stress. Rest wins by
+2.0 points over light review. That gap is exactly the time cost of one hour,
+so the decision rests on the time weight alone.
 
-**SC3: the 5-hour session is ruled out, then it is a close call.** Intensive
-study does not fit in 1.5 free hours, so it cannot be chosen (D10). Between
-the other two, light review wins by only 1.9 points. Every option has a large
-negative EU, because P(stress = High) is 87–99% whatever the student does.
+**SC3: the 5-hour session is ruled out, then light review.** Intensive study
+does not fit in 1.5 free hours, so it cannot be chosen (D10). Light review
+beats rest by 7.0 points. Every option has a large negative EU, because
+P(stress = High) is 87–99% whatever the student does.
 
-**SC4: three exams, decided nearest first.** The first two subjects get light
-review and the third gets intensive study. In total that is 1 + 1 + 5 = 7
-hours, exactly the student's free time (the planner checks this never goes
-over). With 15-minute breaks that is 7.5 hours, so the planner starts at 15:30
-to finish by 11 pm: COSC329 15:30–16:30, MATH221 16:45–17:45, PHYS101
-18:00–23:00. COSC329, the nearest exam, gets *less* study than PHYS101, the
-furthest one. COSC329 is Hard with its exam tomorrow, so the model expects
-little benefit there (the same "too late" effect as SC1). PHYS101 has 3 days
-and a Medium subject, so intensive study raises P(ExamSuccess = High) from 7%
-to 34%.
+**SC4: three exams, decided nearest first.** The nearest exam (COSC329,
+tomorrow) gets intensive study, 16:45–21:45. That leaves 2 free hours, so
+MATH221 gets light review, 22:00–23:00. PHYS101 is left with 1 free hour and
+gets rest. In total that is 6 of the 7 free hours. The remaining-hours rule
+(D2) matters here: with only 1 hour left, a light review would use all of it,
+so the predicted stress rises and rest wins by 0.4 points.
 
 ### Changing one piece of evidence (SC1, COSC329)
 
@@ -90,52 +87,74 @@ Only `DaysToExam` and `CurrentStress` change. Each cell shows the chosen action
 
 | Stress \ Exam | VerySoon | Soon | Later |
 |---|---|---|---|
-| Low | Light (19.8 / 21.0 / 16.0) | **Intensive** (40.6 / 31.2 / 19.0) | **Intensive** (59.1 / 49.9 / 37.7) |
-| Medium | Light (−6.4 / 4.5 / −0.5) | Light (14.4 / 14.7 / 2.5) | Light (32.9 / 33.4 / 21.2) |
-| High | Light (−49.0 / −32.8 / −37.8) | Light (−28.2 / −22.6 / −34.8) | Light (−9.7 / −3.9 / −16.1) |
+| Low | **Intensive** (11.5 / 0.2 / −13.3) | **Intensive** (30.2 / 21.0 / 8.9) | Light (47.6 / 48.7 / 43.5) |
+| Medium | **Intensive** (−14.8 / −16.3 / −29.8) | Light (4.0 / 4.5 / −7.6) | Light (21.3 / 32.2 / 27.0) |
+| High | Light (−57.3 / −53.6 / −67.1) | Light (−38.6 / −32.8 / −44.9) | Light (−21.2 / −5.1 / −10.3) |
 
-- **The evidence changes the decision; it is not hard-coded.** A relaxed
-  student with time before the exam gets intensive study. Higher stress or a
-  closer exam switches the choice to light review.
-- **More time before the exam raises every EU,** because readiness and exam
-  success improve with time (the D3 `DaysToExam → SubjectReadiness` edge).
-- **Higher stress lowers every EU,** and lowers intensive study the most,
-  because the stress cost (up to 80) outweighs the extra success.
+- **The closer the exam, the more study.** Reading each row from right to
+  left, the choice moves from light review to intensive study. A close exam
+  leaves no time to catch up later, and cramming risk is highest then.
+- **Higher stress means less study.** Reading each column from top to bottom,
+  the choice moves from intensive study to light review, because the stress
+  cost (up to 80) outweighs the extra success.
+- **The evidence changes the decision; it is not hard-coded.**
 
 ## 4. Limitations and surprising results
 
-1. **Many decisions are close calls.** In 3 of the 6 scenario decisions the
-   best action wins by less than 2 points, the cost of one study hour. Small
-   changes to the D10 weights could flip these choices. We fixed the weights
-   *before* running the scenarios and did not tune them afterwards.
+1. **Many decisions are close calls.** In 3 of the 6 scenario decisions (SC1,
+   SC4 COSC329, SC4 PHYS101) the best action wins by less than 2 points, the
+   cost of one study hour. Small changes to the D10 weights could flip these
+   choices.
 2. **Stress cannot rise above High** (SC3). With only three states,
    `PredictedStress` is already about 90% High for a stressed student, so
    extra workload barely shows in the utility. Without the fit check (D10),
    this once made the model recommend a 5-hour session on a day with less than
    2 free hours.
-3. **The remaining-hours rule had no effect in SC4.** After each choice, 7, 6
-   and 5 free hours are all in the `High` time state (≥ 5 h). So every subject
-   saw the same `AvailableStudyTime` and the same stress forecast, and the
-   stress from earlier sessions did not add up. The time states are too coarse
-   to show this. The rule only matters when free time crosses the 2 h or 5 h
-   boundary.
-4. **"Too late" can mean less study for the nearest exam** (SC1, SC4). This
-   follows from the generator's rules (exam VerySoon −0.5 and Hard −0.5 on
-   readiness), not from real data. A student might reasonably disagree.
+3. **The time states are coarse.** The remaining-hours rule only matters when
+   free time crosses the 2 h or 5 h boundary. In SC4 it does (7 h, then 2 h,
+   then 1 h), but 7, 6 and 5 free hours would all look the same to the model.
+4. **Very hard topics with low mastery get rest.** With every topic at
+   difficulty 5 and 20% mastery and the exam in 2 days, intensive study only
+   raises P(ExamSuccess = Medium or High) from 26% to 37%. That is not worth
+   5 hours and the extra stress, so the model judges that the student cannot
+   catch up. This follows from the generator's rules (hard topics and hard
+   subjects both lower readiness), not from real data. A student might
+   reasonably disagree.
 5. **Greedy order.** Subjects are decided one at a time. Trying all 3^S
    combinations could find a better total plan.
 6. **Laplace smoothing on rare cases.** When a probability is close to 0 in
    every case, add-one smoothing gives cases with *fewer* rows *more*
-   probability. With the exam VerySoon and a Hard subject, readiness never
-   reached High from Low or Medium mastery, so P(High | Low mastery) = 1/69
-   (66 rows) but P(High | Medium mastery) = 1/442 (439 rows). For sample
-   student S1's COSC329 this reverses the order of a tiny probability:
-   P(readiness = High) is 0.005 for intensive study, 0.009 for light review
-   and 0.013 for rest. Found by `test_inference.py`, which accepts
-   differences under 0.01 as smoothing noise.
+   probability. With the exam VerySoon and a Hard subject, readiness almost
+   never reached High from Low or Medium mastery, so P(High | Low mastery) =
+   1/69 (66 rows, none High) but P(High | Medium mastery) = 3/442 (439 rows,
+   2 High). For sample student S1's COSC329 this changes the order of a tiny
+   probability: P(readiness = High) is 0.016 for intensive study, 0.012 for
+   light review and 0.014 for rest. Found by `test_inference.py`, which
+   accepts differences under 0.01 as smoothing noise.
 7. **Synthetic data.** The learned CPTs reproduce the generator's assumptions.
    The results show the method works as designed, not that its advice is
    right for real students.
+
+### What we changed after the first results
+
+The first version of the model did not react to how close an exam was. With
+the dashboard we saw that a student with stress 7/10 got a light review for
+every exam date from 1 to 20 days, and that a close exam sometimes got *less*
+study than a far one. Two causes, and two changes (2026-12-02):
+
+- **Cramming was not in the utility.** `CrammingRisk` was in the network but
+  had no cost, so it never affected a decision. We added a cramming cost
+  (Low 0, Medium 20, High 50) to D10. A close exam raises cramming risk and
+  studying lowers it. These values were chosen once and not tuned to the
+  scenarios, but unlike the rest of D10 they were added *after* we had seen
+  results.
+- **Studying helped the same amount whatever the exam date.** In the
+  generator, a close exam took a fixed amount off readiness for every action.
+  Now the more days are left, the less today's mastery counts, because the
+  student can still catch up later (see `data_dictionary.md`). So studying
+  today matters most when the exam is close.
+
+All numbers in sections 3 and 4 are from the model after these changes.
 
 ## 5. Google Calendar on a real account
 
@@ -155,4 +174,5 @@ output: to add before submission.
 
 - Sessions are planned from 6 pm and do not avoid events already in the
   calendar.
-- The full Streamlit workflow.
+- The dashboard's calendar buttons on a real Google account (they are tested
+  with the fake calendar).

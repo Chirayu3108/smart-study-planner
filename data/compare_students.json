@@ -1,0 +1,89 @@
+{
+  "_note": "FICTIONAL STUDENTS for the dashboard's Compare page. Not real students. All four take the same course with the same exam (2026-12-08); only the student is different. Plan for 2026-11-30.",
+  "students": [
+    {
+      "student_id": "C1",
+      "name": "Struggling student",
+      "days_studied_last_7": 3,
+      "avg_sleep_hours": 7,
+      "stress_rating": 3,
+      "free_hours_today": 6,
+      "subjects": [
+        {
+          "subject_id": "COSC329",
+          "name": "Artificial Intelligence",
+          "difficulty_rating": 4,
+          "exam_date": "2026-12-08",
+          "topics": [
+            {"topic_id": "BN", "name": "Bayesian Networks", "difficulty_rating": 4, "mastery_percent": 30},
+            {"topic_id": "VE", "name": "Variable Elimination", "difficulty_rating": 5, "mastery_percent": 55},
+            {"topic_id": "EU", "name": "Expected Utility", "difficulty_rating": 3, "mastery_percent": 55}
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "C2",
+      "name": "Steady student",
+      "days_studied_last_7": 5,
+      "avg_sleep_hours": 7,
+      "stress_rating": 5,
+      "free_hours_today": 6,
+      "subjects": [
+        {
+          "subject_id": "COSC329",
+          "name": "Artificial Intelligence",
+          "difficulty_rating": 4,
+          "exam_date": "2026-12-08",
+          "topics": [
+            {"topic_id": "BN", "name": "Bayesian Networks", "difficulty_rating": 4, "mastery_percent": 60},
+            {"topic_id": "VE", "name": "Variable Elimination", "difficulty_rating": 5, "mastery_percent": 55},
+            {"topic_id": "EU", "name": "Expected Utility", "difficulty_rating": 3, "mastery_percent": 65}
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "C3",
+      "name": "Advanced student",
+      "days_studied_last_7": 6,
+      "avg_sleep_hours": 8,
+      "stress_rating": 3,
+      "free_hours_today": 6,
+      "subjects": [
+        {
+          "subject_id": "COSC329",
+          "name": "Artificial Intelligence",
+          "difficulty_rating": 4,
+          "exam_date": "2026-12-08",
+          "topics": [
+            {"topic_id": "BN", "name": "Bayesian Networks", "difficulty_rating": 4, "mastery_percent": 85},
+            {"topic_id": "VE", "name": "Variable Elimination", "difficulty_rating": 5, "mastery_percent": 90},
+            {"topic_id": "EU", "name": "Expected Utility", "difficulty_rating": 3, "mastery_percent": 80}
+          ]
+        }
+      ]
+    },
+    {
+      "student_id": "C4",
+      "name": "Overwhelmed student",
+      "days_studied_last_7": 1,
+      "avg_sleep_hours": 5.5,
+      "stress_rating": 8,
+      "free_hours_today": 6,
+      "subjects": [
+        {
+          "subject_id": "COSC329",
+          "name": "Artificial Intelligence",
+          "difficulty_rating": 4,
+          "exam_date": "2026-12-08",
+          "topics": [
+            {"topic_id": "BN", "name": "Bayesian Networks", "difficulty_rating": 4, "mastery_percent": 30},
+            {"topic_id": "VE", "name": "Variable Elimination", "difficulty_rating": 5, "mastery_percent": 25},
+            {"topic_id": "EU", "name": "Expected Utility", "difficulty_rating": 3, "mastery_percent": 40}
+          ]
+        }
+      ]
+    }
+  ]
+}

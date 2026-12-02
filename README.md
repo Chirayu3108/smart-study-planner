@@ -3,8 +3,8 @@
 COSC 329 project by Chirayu Ahuja and Kinjal Chandel.
 
 The planner helps a student decide how to prepare for several upcoming exams.
-It uses a **Bayesian Network** to estimate the chance of a good exam result and
-of high stress, compares three actions with **expected utility**, and puts the
+It uses a **Bayesian Network** to estimate the chance of a good exam result, of
+high stress and of last-minute cramming, compares three actions with **expected utility**, and puts the
 chosen study sessions into **Google Calendar**.
 
 | Action | Study time |
@@ -110,6 +110,7 @@ the events it created itself. Other events (like `EXAM:` events) are never touch
 data/
   sample_students.json       two fictional students for demos
   scenario_students.json     students for the test scenarios
+  compare_students.json      four kinds of student for the dashboard's Compare page
   processed/                 generated training data (not in git)
 docs/                        design, data dictionary, calendar setup, test results
 src/smart_study_planner/
@@ -144,7 +145,8 @@ tests/                       pytest tests (Google Calendar is faked in tests)
   better combined plan.
 - The planner plans one day at a time.
 - See `docs/testing_results.md` for surprising results we found, such as the
-  model sometimes choosing less study for the nearest exam.
+  model choosing rest for very hard topics with low mastery, and for what we
+  changed after the first results.
 
 ## Team
 

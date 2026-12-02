@@ -257,14 +257,24 @@ two files instead of keeping their own copies.
 make a scenario give a particular answer.
 
 ```
-EU(a) = Σ P(ExamSuccess=s | e, a)·v(s) − Σ P(PredictedStress=s | e, a)·c(s) − 2·hours(a)
+EU(a) = Σ P(ExamSuccess=s | e, a)·v(s) − Σ P(PredictedStress=s | e, a)·c(s)
+        − Σ P(CrammingRisk=s | e, a)·k(s) − 2·hours(a)
 v (ExamSuccess):     Low 0,  Medium 60, High 100
 c (PredictedStress): Low 0,  Medium 30, High 80
+k (CrammingRisk):    Low 0,  Medium 20, High 50   (added 2026-12-02, see below)
 time cost:           2 per study hour (5 h intensive, 1 h review, 0 h rest)
 ```
 
-- A sum of a success term and a stress term only needs the two marginals,
-  not their joint distribution.
+- **Cramming cost (added later).** The first version had no `k` term, so
+  `CrammingRisk` never affected a decision and the model did not react to a
+  close exam. A close exam raises cramming risk and studying lowers it, so
+  this term makes a near exam more urgent. It also matches the project goal
+  of minimizing last-minute cramming stress. Unlike `v` and `c`, it was added
+  *after* we had seen results; the values were chosen once and not tuned.
+  Cramming is one kind of stress, so it costs less than `PredictedStress`.
+
+- A sum of one term per variable only needs each variable's marginal, not
+  their joint distribution.
 - High stress (80) costs almost as much as the best grade band is worth,
   so a heavy plan has to buy a real gain in success to win.
 - **Ties** go to the action with fewer hours.

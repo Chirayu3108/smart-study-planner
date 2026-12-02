@@ -19,10 +19,10 @@ from smart_study_planner.bayesian_network.network_plot import FIGURE_PATH
 from smart_study_planner.calendar.auth import CalendarSetupError, get_calendar_service
 from smart_study_planner.calendar.service import CalendarError, apply_exam_dates, read_exam_dates
 from smart_study_planner.calendar.study_events import sync_exam_events, sync_study_events
-from smart_study_planner.data.loader import load_students
+from smart_study_planner.data.loader import PROJECT_ROOT, load_students
 from smart_study_planner.data.models import Student, Subject, Topic
 from smart_study_planner.recommendations.engine import ACTION_LABELS
-from smart_study_planner.scheduler.planner import LATEST_END, plan_day
+from smart_study_planner.scheduler.planner import LATEST_END, plan_day, todays_date
 from smart_study_planner.states import ACTION_HOURS
 
 ACTIONS = ["IntensiveStudy", "LightReview", "Rest"]
@@ -74,8 +74,22 @@ def edit_subjects(base, today):
     for subject in base.subjects:
         # The key includes the starting date, so new calendar dates reset the picker.
         key = base.student_id + "_" + subject.subject_id + "_" + str(subject.exam_date)
-        with st.sidebar.expander(subject.subject_id + ": " + subject.name):
-            exam_date = st.date_input("Exam date", subject.exam_date, key="exam_" + key)
+        passed = subject.exam_date < today
+        title = subject.subject_id + ": " + subject.name
+        if passed:
+            title += " (exam passed)"
+        with st.sidebar.expander(title):
+            # The exam cannot be before the day we are planning.
+            if passed:
+                # The old date cannot be shown (it is too early), so the picker starts empty.
+                st.caption("The exam was on " + subject.exam_date.strftime("%-d %B") + ", before the "
+                           "planned day, so this subject is not planned. Pick a new date to plan it.")
+                exam_date = st.date_input("Exam date", None, min_value=today, key="exam_" + key)
+                if exam_date is None:
+                    exam_date = subject.exam_date
+            else:
+                exam_date = st.date_input("Exam date", subject.exam_date, min_value=today,
+                                          key="exam_" + key)
             new_topics = []
             for topic in subject.topics:
                 st.markdown("*" + topic.name + "*")
@@ -136,8 +150,6 @@ def calendar_section(day_plan):
     st.caption("Sessions go on " + day_plan.day.strftime("%A %-d %B %Y") + ", and each exam date is added "
                "as an all-day 'EXAM:' event. Running it again does not make duplicates. Only events made "
                "by this planner are changed, never your own events.")
-    if day_plan.day < date.today():
-        st.warning("This date is in the past. Pick today or a later date to add real sessions.")
     preview_col, write_col = st.columns(2)
     preview = preview_col.button("Preview changes")
     write = write_col.button("Add sessions to my calendar", type="primary")
@@ -211,6 +223,80 @@ def probability_table(decision, free_hours):
     } for a in ACTIONS])
 
 
+# --- Compare page: the same course and exam, four different kinds of student.
+COMPARE_FILE = PROJECT_ROOT / "data" / "compare_students.json"
+COMPARE_DAY = date(2026, 11, 30)
+
+
+def average_mastery(subject):
+    total = 0
+    for topic in subject.topics:
+        total += topic.mastery_percent
+    return round(total / len(subject.topics))
+
+
+def compare_page(learned):
+    st.title("Compare students")
+    st.markdown("Four fictional students take the **same course (COSC329) with the same exam on "
+                "8 December**, planned on " + COMPARE_DAY.strftime("%A %-d %B %Y") + ". Only the student "
+                "is different, so any change in the plan comes from the Bayesian Network.")
+
+    rows = []
+    chart_rows = []
+    for student in load_students(COMPARE_FILE):
+        plan = plan_day(student, COMPARE_DAY, learned).subject_plans[0]
+        d = plan.decision
+        best = d.posteriors[d.best_action]
+        session = "none"
+        if plan.session is not None:
+            session = plan.session.start.strftime("%H:%M") + " to " + plan.session.end.strftime("%H:%M")
+        rows.append({
+            "Student": student.name,
+            "Days studied (last 7)": student.days_studied_last_7,
+            "Sleep (h)": student.avg_sleep_hours,
+            "Stress (1-10)": student.stress_rating,
+            "Average mastery": str(average_mastery(plan.subject)) + "%",
+            "Chosen action": ACTION_LABELS[d.best_action],
+            "Session": session,
+            "High exam result": f"{best['ExamSuccess']['High']:.0%}",
+            "High stress": f"{best['PredictedStress']['High']:.0%}",
+        })
+        for a in ACTIONS:
+            chart_rows.append({"Student": student.name, "Action": ACTION_LABELS[a], "key": a,
+                               "Expected utility": round(d.expected_utility[a], 1),
+                               "Chosen": "yes" if a == d.best_action else "no"})
+
+    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+    st.caption("Everyone has 6 free hours today. 'High exam result' and 'High stress' are the chances "
+               "with the chosen action.")
+
+    st.header("Expected utility of each action")
+    chart = alt.Chart(pd.DataFrame(chart_rows)).mark_bar(cornerRadiusEnd=4).encode(
+        x=alt.X("Expected utility:Q"),
+        y=alt.Y("Action:N", sort=[ACTION_LABELS[a] for a in ACTIONS], title=None),
+        color=alt.Color("key:N", scale=alt.Scale(domain=ACTIONS, range=[COLOURS[a] for a in ACTIONS]),
+                        legend=None),
+        opacity=alt.condition(alt.datum["Chosen"] == "yes", alt.value(1), alt.value(0.35)),
+        row=alt.Row("Student:N", sort=[r["Student"] for r in rows], title=None),
+        tooltip=["Student", "Action", "Expected utility", "Chosen"],
+    ).properties(height=80)
+    st.altair_chart(chart)
+    st.caption("The solid bar is the chosen action (highest expected utility).")
+
+    st.header("What this shows")
+    st.markdown(
+        "- **Struggling student** (low mastery, but calm and studying some days): intensive study. "
+        "There is the most to gain.\n"
+        "- **Steady student** (studies most days, medium mastery): a light review is enough.\n"
+        "- **Advanced student** (high mastery): rest. Studying adds stress and time for almost no gain.\n"
+        "- **Overwhelmed student** (low mastery, very stressed, poor sleep): rest. The model predicts "
+        "high stress whatever they do, so it judges that extra study makes things worse. "
+        "This is a close call, and it comes from our synthetic data rules, not from real students.")
+
+
+# --- Sidebar: which page
+page = st.sidebar.radio("Page", ["Plan for one student", "Compare students"])
+
 # --- Sidebar: who and when
 try:
     learned = learned_cpts()
@@ -219,9 +305,14 @@ except FileNotFoundError:
              "`uv run python -m smart_study_planner.data.generator`\n\nthen reload this page.")
     st.stop()
 
+if page == "Compare students":
+    compare_page(learned)
+    st.stop()
+
 students = {s.student_id: s for s in load_students()}
 choice = st.sidebar.selectbox("Student", list(students), format_func=lambda i: students[i].name)
-today = st.sidebar.date_input("Plan for", date(2026, 11, 30),
+# Plans can only be made for today or a later day, never a day that has passed.
+today = st.sidebar.date_input("Plan for", todays_date(), min_value=todays_date(),
                               help="Sample exam dates are in December 2026.")
 use_calendar_exams(students[choice], today)
 try:
@@ -237,6 +328,15 @@ st.title(f"Study plan for {student.name}")
 st.markdown(f"**{today:%A %-d %B %Y}**")
 st.caption("Fictional sample student. The model learned from synthetic data, so treat this as a "
            "demonstration of the method, not advice.")
+
+# Say which subjects are left out because their exam is before the planned day.
+skipped = []
+for subject in student.subjects:
+    if subject.exam_date < today:
+        skipped.append(subject.subject_id + " (exam was " + subject.exam_date.strftime("%-d %B") + ")")
+if skipped:
+    st.info("Not planned, because the exam is before " + today.strftime("%-d %B") + ": "
+            + ", ".join(skipped) + ". Give it a new exam date in the sidebar to plan it.")
 
 if not day_plan.subject_plans:
     st.info("No exams after this date. Pick an earlier date in the sidebar.")

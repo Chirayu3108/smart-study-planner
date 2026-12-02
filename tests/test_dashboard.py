@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -10,6 +11,7 @@ from smart_study_planner.bayesian_network import inference
 from smart_study_planner.calendar import auth
 from smart_study_planner.bayesian_network.training import learn_template_cpds
 from smart_study_planner.data import generator
+from smart_study_planner.scheduler import planner
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "dashboard.py")
 
@@ -24,6 +26,8 @@ def learned():
 def app(learned, monkeypatch):
     # The dashboard reads data/processed/; tests use the same data from memory instead.
     monkeypatch.setattr(inference, "load_learned", lambda: learned)
+    # Pretend today is 30 Nov 2026, so the sample exams are still ahead.
+    monkeypatch.setattr(planner, "todays_date", lambda: date(2026, 11, 30))
     st.cache_resource.clear()
     return AppTest.from_file(APP, default_timeout=60).run()
 
@@ -69,10 +73,10 @@ def chosen_actions(at):
 
 def test_changing_topic_mastery_changes_the_plan(app):
     before = chosen_actions(app)
-    # Every COSC329 topic to 100% mastery (sliders: 4 student ones, then mastery/difficulty pairs).
+    # Every ENGL112 topic down to 20% mastery: it should no longer be a rest day.
     for slider in app.slider:
-        if slider.key is not None and slider.key.startswith("mastery_S1_COSC329"):
-            slider.set_value(100)
+        if slider.key is not None and slider.key.startswith("mastery_S1_ENGL112"):
+            slider.set_value(20)
     app.run()
     assert not app.exception
     assert chosen_actions(app) != before
@@ -101,3 +105,50 @@ def test_preview_then_add_sessions_without_duplicates(app, monkeypatch):
 
     find_button(app, "Add sessions to my calendar").click().run()
     assert len(calendar.items) == added  # no duplicates
+
+
+# --- Compare page
+
+def test_compare_page_shows_different_actions(app):
+    app.radio[0].set_value("Compare students").run()
+    assert not app.exception
+    assert app.title[0].value == "Compare students"
+    table = app.dataframe[0].value
+    chosen = {}
+    for name, action in zip(table["Student"], table["Chosen action"]):
+        chosen[name] = action
+    # The text under "What this shows" describes these choices, so check they still hold.
+    assert chosen["Struggling student"].startswith("Intensive study")
+    assert chosen["Steady student"].startswith("Light review")
+    assert chosen["Advanced student"].startswith("Rest")
+    assert chosen["Overwhelmed student"].startswith("Rest")
+
+
+# --- Dates
+
+def test_dates_before_today_cannot_be_picked(app):
+    plan_for = app.date_input[0]
+    assert plan_for.label == "Plan for"
+    assert plan_for.value == date(2026, 11, 30)
+    assert plan_for.min == date(2026, 11, 30)
+    for picker in app.date_input[1:]:
+        assert picker.label == "Exam date"
+        assert picker.min == date(2026, 11, 30)  # not before the planned day
+
+
+def test_subject_with_passed_exam_is_shown_not_hidden(app):
+    # S2's COSC329 exam is on 2 Dec. Plan for 3 Dec: COSC329 is not planned, but the page says so.
+    app.selectbox[0].set_value("S2").run()
+    app.date_input[0].set_value(date(2026, 12, 3)).run()
+    assert not app.exception
+    planned = [h.value for h in app.subheader]
+    assert not any("COSC329" in title for title in planned)
+    assert "COSC329" in app.info[0].value
+    assert "COSC329: Artificial Intelligence (exam passed)" in [e.label for e in app.sidebar.expander]
+
+    # Giving it a new exam date brings it back.
+    for picker in app.date_input:
+        if picker.key is not None and picker.key.startswith("exam_S2_COSC329"):
+            picker.set_value(date(2026, 12, 10))
+    app.run()
+    assert any("COSC329" in h.value for h in app.subheader)

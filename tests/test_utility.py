@@ -41,11 +41,13 @@ OVERCOMMITTED = dict(
 
 def test_expected_utility_by_hand():
     post = {"ExamSuccess": {"Low": 0.2, "Medium": 0.3, "High": 0.5},
-            "PredictedStress": {"Low": 0.5, "Medium": 0.3, "High": 0.2}}
-    # success 0.3*60 + 0.5*100 = 68; stress 0.3*30 + 0.2*80 = 25; time 1h * 2 = 2
-    assert expected_utility(post, "LightReview") == pytest.approx(68 - 25 - 2)
-    assert expected_utility(post, "IntensiveStudy") == pytest.approx(68 - 25 - 10)
-    assert expected_utility(post, "Rest") == pytest.approx(68 - 25)
+            "PredictedStress": {"Low": 0.5, "Medium": 0.3, "High": 0.2},
+            "CrammingRisk": {"Low": 0.4, "Medium": 0.5, "High": 0.1}}
+    # success 0.3*60 + 0.5*100 = 68; stress 0.3*30 + 0.2*80 = 25;
+    # cramming 0.5*20 + 0.1*50 = 15; time 1h * 2 = 2
+    assert expected_utility(post, "LightReview") == pytest.approx(68 - 25 - 15 - 2)
+    assert expected_utility(post, "IntensiveStudy") == pytest.approx(68 - 25 - 15 - 10)
+    assert expected_utility(post, "Rest") == pytest.approx(68 - 25 - 15)
 
 
 def test_all_three_actions_evaluated_and_best_is_the_maximum(learned):
@@ -67,7 +69,7 @@ def test_every_action_can_be_chosen_depending_on_evidence(learned):
     # Not hard-coded: different evidence leads to different decisions.
     chosen = {
         decide_subject("COSC329", sample(0, "COSC329"), learned).best_action,
-        decide_subject("MATH221", sample(0, "MATH221"), learned).best_action,
+        decide_subject("ENGL112", sample(0, "ENGL112"), learned).best_action,
         decide_subject("X", OVERCOMMITTED, learned).best_action,
     }
     assert chosen == {"Rest", "LightReview", "IntensiveStudy"}

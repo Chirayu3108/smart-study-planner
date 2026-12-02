@@ -69,9 +69,16 @@ possible too. How spread out the result is: 0.5 (0.6 for `ExamSuccess`).
 | Outcome | Start from | Then add |
 |---|---|---|
 | `FutureMastery` | `CurrentMastery` | IntensiveStudy +1, LightReview +0.5, Rest 0; consistency Low −0.25 / High +0.25; sleep Poor −0.25 / Good +0.25; topic Easy +0.25 / Hard −0.25 |
-| `SubjectReadiness` | `SubjectMastery` | exam VerySoon −0.5 / Later +0.5; subject Easy +0.5 / Hard −0.5 |
+| `SubjectReadiness` | weight × `SubjectMastery` + (1 − weight) × High, with weight VerySoon 1, Soon 0.75, Later 0.5 | subject Easy +0.5 / Hard −0.5 |
 | `ExamSuccess` | `SubjectReadiness` | nothing |
 | `PredictedStress` | `CurrentStress` | workload Low −0.5 / High +1; sleep Poor +0.5 / Good −0.5 |
+
+For `SubjectReadiness`: the more days are left before the exam, the more of
+the gap to High the student can still close later. With the exam very soon,
+today's mastery is all that counts, so studying today matters most then. (The
+first version took a fixed 0.5 off for a close exam and added 0.5 for a far
+one. Then studying helped the same amount whatever the date, so the model did
+not react to a close exam. See `testing_results.md`, section 4.)
 
 The numbers are in one block at the top of `generator.py`, so they are easy to
 change.
@@ -134,7 +141,7 @@ Output of `check_data` for seed 329:
 |---|---|---|---|
 | `FutureMastery` | 243 | 79 | 149 |
 | `SubjectReadiness` | 27 | 43 | 513 |
-| `ExamSuccess` | 3 | 1,489 | 4,261 |
+| `ExamSuccess` | 3 | 750 | 4,860 |
 | `PredictedStress` | 27 | 181 | 576 |
 
 The thinnest configurations are in `SubjectReadiness` where `SubjectMastery`

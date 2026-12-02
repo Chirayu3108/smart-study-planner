@@ -1,18 +1,20 @@
 """Expected utility and the per-subject decision (design_decisions.md D9).
 
     U(action, outcome) = SUCCESS_VALUE[ExamSuccess] - STRESS_COST[PredictedStress]
-                         - TIME_COST_PER_HOUR * hours(action)
+                         - CRAMMING_COST[CrammingRisk] - TIME_COST_PER_HOUR * hours(action)
 
     EU(action) = sum_s P(ExamSuccess=s | e, action) * SUCCESS_VALUE[s]
                - sum_s P(PredictedStress=s | e, action) * STRESS_COST[s]
+               - sum_s P(CrammingRisk=s | e, action) * CRAMMING_COST[s]
                - TIME_COST_PER_HOUR * hours(action)
 
-The utility is a sum of a success term and a stress term, and the expectation
-of a sum is the sum of expectations, so the two marginals are enough; their
-joint distribution is not needed.
+The utility is a sum of one term per variable, and the expectation of a sum is
+the sum of expectations, so the three marginals are enough; their joint
+distribution is not needed.
 
 The values below were agreed by the team BEFORE running any scenarios and must
-not be tuned to make a scenario produce a particular answer.
+not be tuned to make a scenario produce a particular answer. CRAMMING_COST was
+added later, after the first results (see D10); it was chosen once, not tuned.
 """
 
 from dataclasses import dataclass
@@ -27,6 +29,9 @@ from smart_study_planner.states import ACTION_HOURS
 # --- Utility values (agreed: Chirayu and Kinjal)
 SUCCESS_VALUE = {"Low": 0, "Medium": 60, "High": 100}  # grade band <60%, 60-79%, >=80%
 STRESS_COST = {"Low": 0, "Medium": 30, "High": 80}     # high stress costs more than a grade band
+# Last-minute cramming stress (added later, see D10). A close exam raises the
+# risk and studying lowers it, so this is what makes a near exam more urgent.
+CRAMMING_COST = {"Low": 0, "Medium": 20, "High": 50}
 TIME_COST_PER_HOUR = 2                                  # small cost of giving up free time
 
 # Tie-break: if two actions have exactly the same EU, pick the one with fewer
@@ -44,10 +49,11 @@ class SubjectDecision:
 
 
 def expected_utility(post: dict[str, dict[str, float]], action: str) -> float:
-    """EU of one action from its posteriors (needs ExamSuccess and PredictedStress)."""
+    """EU of one action from its posteriors (ExamSuccess, PredictedStress, CrammingRisk)."""
     success = sum(p * SUCCESS_VALUE[s] for s, p in post["ExamSuccess"].items())
     stress = sum(p * STRESS_COST[s] for s, p in post["PredictedStress"].items())
-    return success - stress - TIME_COST_PER_HOUR * ACTION_HOURS[action]
+    cramming = sum(p * CRAMMING_COST[s] for s, p in post["CrammingRisk"].items())
+    return success - stress - cramming - TIME_COST_PER_HOUR * ACTION_HOURS[action]
 
 
 @cache

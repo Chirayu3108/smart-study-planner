@@ -65,6 +65,11 @@ class DayPlan:
         return total
 
 
+def todays_date():
+    # Today's real date. Tests replace this to get a fixed day.
+    return date.today()
+
+
 def plan_day(student, today, learned=None, start_time=START_TIME, break_minutes=BREAK_MINUTES,
              latest_end=LATEST_END):
     # Step 1: decide every subject, nearest exam first.
