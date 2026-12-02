@@ -32,6 +32,21 @@ def app(learned, monkeypatch):
     return AppTest.from_file(APP, default_timeout=60).run()
 
 
+def find_text(at, words):
+    # True if any markdown on the page contains these words.
+    for item in at.markdown:
+        if words in item.value:
+            return True
+    return False
+
+
+def test_dashboard_has_welcome_plan_and_statistics_tabs(app):
+    assert not app.exception
+    labels = [tab.label for tab in app.tabs]
+    assert labels[0] == "Welcome" and "Plan your study" in labels and "Statistics" in labels
+    assert find_text(app, "Smart Study Planner")
+
+
 def test_dashboard_runs_and_plans_every_subject(app):
     assert not app.exception
     assert app.title[0].value.startswith("Study plan for Sample Student A")
@@ -41,7 +56,7 @@ def test_dashboard_runs_and_plans_every_subject(app):
 def test_changing_free_hours_changes_the_plan(app):
     app.slider[3].set_value(0.0).run()  # "Free hours today"
     assert not app.exception
-    assert "0 study sessions" in app.markdown[2].value  # nothing fits: every subject rests
+    assert find_text(app, "0 study sessions")  # nothing fits: every subject rests
 
 
 def test_missing_data_shows_how_to_create_it(monkeypatch):
@@ -112,8 +127,7 @@ def test_preview_then_add_sessions_without_duplicates(app, monkeypatch):
 def test_compare_page_shows_different_actions(app):
     app.radio[0].set_value("Compare students").run()
     assert not app.exception
-    assert app.title[0].value == "Compare students"
-    table = app.dataframe[0].value
+    table = app.dataframe[-1].value  # the compare table is the last one on the page
     chosen = {}
     for name, action in zip(table["Student"], table["Chosen action"]):
         chosen[name] = action
@@ -144,7 +158,7 @@ def test_subject_with_passed_exam_is_shown_not_hidden(app):
     planned = [h.value for h in app.subheader]
     assert not any("COSC329" in title for title in planned)
     assert "COSC329" in app.info[0].value
-    assert "COSC329: Artificial Intelligence (exam passed)" in [e.label for e in app.sidebar.expander]
+    assert "COSC329 (exam passed)" in [tab.label for tab in app.tabs]
 
     # Giving it a new exam date brings it back.
     for picker in app.date_input:
@@ -152,3 +166,20 @@ def test_subject_with_passed_exam_is_shown_not_hidden(app):
             picker.set_value(date(2026, 12, 10))
     app.run()
     assert any("COSC329" in h.value for h in app.subheader)
+
+
+def test_compare_page_can_pick_students(app):
+    app.radio[0].set_value("Compare students").run()
+    app.multiselect[0].set_value(["Struggling student", "Advanced student"]).run()
+    assert not app.exception
+    assert list(app.dataframe[-1].value["Student"]) == ["Struggling student", "Advanced student"]
+
+
+def test_statistics_for_this_student(app):
+    assert not app.exception
+    labels = [metric.label for metric in app.metric]
+    assert labels == ["Study hours today", "Chance of a high exam result", "Chance of high stress",
+                      "Chance of cramming"]
+    # Changing the student in "Plan your study" changes the statistics too.
+    app.selectbox[0].set_value("S2").run()
+    assert find_text(app, "Statistics for **Sample Student B**")
