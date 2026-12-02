@@ -6,7 +6,7 @@ This file is the authoritative project brief for human contributors and AI codin
 Update the status and decisions as implementation progresses. Do not invent grading weights.
 -->
 ```
-> **Purpose of this document:** Give Claude Code and every project
+> **Purpose of this document:** Give every project
 > contributor a complete, accurate understanding of the COSC 329 Smart
 > Study Planner: its academic purpose, scope, requirements,
 > architecture, deliverables, repository status, implementation plan,
@@ -24,7 +24,7 @@ decisions or implementation status change.
 
 ------------------------------------------------------------------------
 
-## 1. Instructions for Claude Code
+## 1. Instructions for contributors
 
 You are building with the team with a university course project, not building a
 generic commercial productivity application. The central academic
@@ -1080,7 +1080,7 @@ Relevant commits observed: - `8336e485` --- Initial project structure
 and environment setup. - `80000823` --- Bayesian Network Diagram.
 
 This is a repository snapshot, not a permanent statement of status.
-Claude Code should inspect the current working tree and Git history
+Contributors should inspect the current working tree and Git history
 before deciding what is unfinished.
 
 ------------------------------------------------------------------------
