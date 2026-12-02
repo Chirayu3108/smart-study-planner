@@ -13,14 +13,14 @@ should not be edited by hand.
 
 ```bash
 uv sync
-uv run pytest                                    # 214 automated tests
+uv run pytest                                    # 217 automated tests
 uv run python -m smart_study_planner.scenarios   # scenario_results.md + docs/figures/scenario_eu.png
 ```
 
 Both runs are deterministic. Each time, the CPTs are learned from the same
 synthetic data (seed 329).
 
-## 2. Automated tests (214, all passing)
+## 2. Automated tests (217, all passing)
 
 | Area | File | Tests | What is checked |
 |---|---|---|---|
@@ -37,6 +37,7 @@ synthetic data (seed 329).
 | Planner | `test_planner.py` | 11 | Nearest exam first, hours passed on, never over free time, session times and breaks, finish by 11 pm |
 | Calendar: reading | `test_calendar.py` | 15 | Exam parsing, time zones, paging, API errors, missing or denied login (fake calendar, no account needed) |
 | Calendar: study events | `test_study_events.py` | 9 | Dry run changes nothing, events are tagged, **running twice makes no duplicates**, moved sessions updated, dropped sessions deleted, other students' and exam events untouched (fake calendar) |
+| End to end | `test_end_to_end.py` | 3 | Calendar exams -> model -> plan -> calendar events in one run; second run changes nothing; two students share a calendar (fake calendar) |
 | Scenarios | `test_scenarios.py` | 3 | Every subject planned within free hours, sessions only for study actions, figure written |
 | Plot | `test_network_plot.py` | 5 | Every node has a role, no overlaps, parents above children |
 
@@ -136,14 +137,22 @@ Only `DaysToExam` and `CurrentStress` change. Each cell shows the chosen action
    The results show the method works as designed, not that its advice is
    right for real students.
 
-## 5. Not yet tested
+## 5. Google Calendar on a real account
 
-- **Real Google account run, not yet recorded here.** Reading exams and
-  syncing study events (`uv run python -m smart_study_planner.calendar.study_events --write`)
-  are tested above with a fake calendar. Kinjal reports the real calendar
-  works. Before submission, record here: the test account used, the commands
-  run, screenshots of the exam events read and the study events created, and
-  a second `--write` run showing `keep` (no duplicates).
+Run by hand on an authorized test Google account (not a personal account),
+2026-11-30 and 2026-12-01:
+
+| Command | Result |
+|---|---|
+| `uv run python -m smart_study_planner.calendar.check_calendar` | Found the three `EXAM:` events (COSC329 in 4 days, MATH221 in 15, ENGL112 in 18) and matched them to sample student S1; S2's STAT230 had no event and kept its sample date |
+| `uv run python -m smart_study_planner.calendar.study_events --write` | Added "Study MATH221: Light review (1 hour)", 6:00-7:00 pm, with the model's explanation in the description |
+| the same command again | No second event was created (no duplicates) |
+
+Screenshots of the exam events, the created study event and the terminal
+output: to add before submission.
+
+## 6. Not yet tested
+
 - Sessions are planned from 6 pm and do not avoid events already in the
   calendar.
 - The full Streamlit workflow.
