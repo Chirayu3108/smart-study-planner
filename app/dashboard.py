@@ -53,7 +53,8 @@ st.markdown("""
   .tagline { font-size: 1.35rem; color: #5B6475; margin: .4rem 0 1.8rem; }
   .label { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
            color: #5B6475; margin: 1.6rem 0 .6rem; }
-  .card { border: 1px solid #D9DEE7; border-radius: 10px; padding: .9rem 1rem; height: 100%; }
+  .card { border: 1px solid #D9DEE7; border-radius: 10px; padding: .9rem 1rem; height: 100%;
+          margin-bottom: 1rem; }
   .card .big { font-size: 2rem; font-weight: 800; line-height: 1.1; }
   .card .small { font-size: .95rem; color: #5B6475; margin-top: .3rem; }
 </style>""", unsafe_allow_html=True)

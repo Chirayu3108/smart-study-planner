@@ -167,8 +167,16 @@ Run by hand on an authorized test Google account (not a personal account),
 | `uv run python -m smart_study_planner.calendar.study_events --write` | Added "Study MATH221: Light review (1 hour)", 6:00-7:00 pm, with the model's explanation in the description |
 | the same command again | No second event was created (no duplicates) |
 
-Screenshots of the exam events, the created study event and the terminal
-output: to add before submission.
+Study sessions added by the planner to the test calendar (week of
+2026-11-29). On 30 November three subjects each got a 1-hour light review,
+6:00-7:00, 7:15-8:15 and 8:30-9:30 pm, with 15-minute breaks between them.
+Each day has one event per planned subject, so no duplicates were made:
+
+![Study sessions in Google Calendar](figures/calendar_study_sessions.png)
+
+The dashboard's Welcome tab (`uv run streamlit run app/dashboard.py`):
+
+![Dashboard welcome tab](figures/dashboard_welcome.png)
 
 ## 6. Not yet tested
 
