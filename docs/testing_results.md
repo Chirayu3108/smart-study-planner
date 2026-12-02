@@ -166,6 +166,7 @@ Run by hand on an authorized test Google account (not a personal account),
 | `uv run python -m smart_study_planner.calendar.check_calendar` | Found the three `EXAM:` events (COSC329 in 4 days, MATH221 in 15, ENGL112 in 18) and matched them to sample student S1; S2's STAT230 had no event and kept its sample date |
 | `uv run python -m smart_study_planner.calendar.study_events --write` | Added "Study MATH221: Light review (1 hour)", 6:00-7:00 pm, with the model's explanation in the description |
 | the same command again | No second event was created (no duplicates) |
+| Dashboard, *Plan your study*: **Preview changes**, **Add sessions to my calendar**, then Add again (2026-12-02) | The planned sessions and the red `EXAM:` events were added; pressing Add again made no duplicates |
 
 Study sessions added by the planner to the test calendar (week of
 2026-11-29). On 30 November three subjects each got a 1-hour light review,
@@ -182,5 +183,3 @@ The dashboard's Welcome tab (`uv run streamlit run app/dashboard.py`):
 
 - Sessions are planned from 6 pm and do not avoid events already in the
   calendar.
-- The dashboard's calendar buttons on a real Google account (they are tested
-  with the fake calendar).
