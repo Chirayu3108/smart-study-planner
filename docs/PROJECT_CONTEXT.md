@@ -1007,77 +1007,53 @@ instructor's official rubric and document the change.
 
 ------------------------------------------------------------------------
 
-## 12. Project phases and status as of 2026-11-30
+## 12. Project phases and status as of 2026-12-01
 
-Status reflects the repository and project information reviewed on
-November 30, 2026. Re-inspect the code before relying on this table.
+Status reflects the repository at commit `44af020` (December 1, 2026).
+Re-inspect the code before relying on this table. A phase is only marked
+complete when its acceptance criteria in Section 13 pass.
 
-  --------------------------------------------------------------------------
-  Phase                      Work                    Status
-  -------------------------- ----------------------- -----------------------
-  1\. Repository setup       GitHub, Python/uv, base **Partially complete**
-                             dependencies, starter   
-                             structure               
-
-  2\. Project/network design Variable inventory,     **Design agreed** — see
-                             edge list, conceptual   `design_decisions.md`
-                             graph                   and `network_design.md`
-
-  3\. Data                   Source/synthetic        **Not started**
-  collection/generation      generator, CSV,         
-                             cleaning, data          
-                             dictionary              
-
-  4\. Bayesian Network       pgmpy graph and model   **Not started**
-  implementation             validation              
-
-  5\. CPT                    Defined CPTs, 4+        **Not started**
-  implementation/learning    learned CPTs, Laplace   
-                             smoothing               
-
-  6\. Probabilistic          Evidence, queries,      **Not started**
-  inference                  Variable Elimination    
-
-  7\. Expected               Three actions, utility  **Not started**
-  utility/decisions          function, action        
-                             comparison              
-
-  8\.                        Translate selected      **Not started**
-  Recommendations/planning   actions into            
-                             understandable study    
-                             plans                   
-
-  9\. Google Calendar        OAuth, read exams,      **Not started / not
-  integration                create study events     verified**
-
-  10\. UI and visualization  Dashboard, graph and    **Not started**
-                             results display         
-
-  11\. Testing/evaluation    Unit tests, integration **Not started**
-                             tests, scenario         
-                             evidence                
-
-  12\. Report/presentation   Report, slides,         **Not started**
-                             video/demo, final       
-                             documentation           
-  --------------------------------------------------------------------------
+| Phase | Work | Status | Evidence |
+|---|---|---|---|
+| 1. Repository setup | GitHub, Python/uv, dependencies, package structure | **Complete** | `src/` package, `uv.lock`, pytest; `main.py` is still the unused starter file |
+| 2. Project/network design | Variables, states, edges, graph | **Complete** | `design_decisions.md` (D1–D10), `network_design.md` |
+| 3. Data collection/generation | Synthetic generator, CSV, data dictionary | **Complete** | `data/generator.py` (seed 329), `data_dictionary.md`, `check_data` (every learned configuration ≥ 43 rows) |
+| 4. Bayesian Network implementation | pgmpy graph and model validation | **Complete** | `bayesian_network/network.py`: one network per subject, 16 variable types, DAG tested for 1–6 topics |
+| 5. CPT implementation/learning | Hand CPTs, 4 learned CPTs, Laplace smoothing | **Complete** | `cpds.py`, `training.py` (α = 1, `check_model()` passes, coverage report) |
+| 6. Probabilistic inference | Evidence, queries, Variable Elimination | **Complete** | `inference.py`: plain-dict posteriors, evidence validated |
+| 7. Expected utility/decisions | Three actions, utility, comparison | **Complete** | `decision/utility.py`: `decide_subject` (D9), utility values fixed in D10 |
+| 8. Recommendations/planning | Plain-English explanations, study plan | **Complete** | `recommendations/engine.py`, `scheduler/planner.py` (nearest exam first, never over free hours) |
+| 9. Google Calendar integration | OAuth, read exams, create study events | **Complete; screenshots pending** | Read and create tested on an authorized test account, second run made no duplicates (`testing_results.md` §5) |
+| 10. UI and visualization | Dashboard, graph and results display | **Visualization done; UI not started** | Figures in `docs/figures/`; Streamlit chosen (one file, `app/dashboard.py`), not yet added |
+| 11. Testing/evaluation | Unit, integration, scenario evidence | **Complete** | 217 tests pass (incl. end to end); four scenarios + sensitivity in `scenario_results.md`, interpreted in `testing_results.md` |
+| 12. Report/presentation | Report, slides, video/demo | **Started** | README written; report, slides and video not started |
 
 ### 12.1 What exists in GitHub
 
 Repository: <https://github.com/Chirayu3108/smart-study-planner>
 
-At the last review: - Repository exists and is public. - Default branch
-is `main`. - Initial project structure/environment commit exists. -
-Bayesian Network diagram/design commit exists. - `pyproject.toml` lists
-the core dependencies. - `uv` lockfile and Python version file were
-created. - `docs/network_design.md` contains the conceptual variable
-inventory and directed edge list. - `README.md` is empty. - `main.py` is
-still a starter program that prints a hello message. - No working
-dataset, pgmpy model, CPT training, inference, utility logic, calendar
-service, or application UI was found in the reviewed commits.
+At this review (`44af020`):
 
-Relevant commits observed: - `8336e485` --- Initial project structure
-and environment setup. - `80000823` --- Bayesian Network Diagram.
+- **Model:** per-subject Bayesian Network (22 nodes for 3 topics), 4 learned
+  CPTs (`FutureMastery`, `SubjectReadiness`, `ExamSuccess`, `PredictedStress`)
+  with Laplace smoothing, Variable Elimination, expected-utility decision
+  over the three required actions.
+- **Data:** reproducible synthetic generator, clearly labelled synthetic;
+  CSVs are regenerated locally (`data/processed/` is git-ignored).
+- **Planning and calendar:** daily planner, plain-English explanations,
+  Google Calendar exam reading and duplicate-free study-event sync.
+- **Evidence:** 217 passing tests, scenario results and figures, real-account
+  calendar test recorded.
+- **Documentation:** README, design decisions, network design, data
+  dictionary, calendar setup, testing results.
+
+**Still to do before submission:**
+
+1. Streamlit UI (`app/dashboard.py`).
+2. Calendar screenshots (exam events, created study event, second run).
+3. Report, slides and presentation video.
+4. Delete or replace the starter `main.py`.
+5. Section 11.3: find the official rubric and submission details.
 
 This is a repository snapshot, not a permanent statement of status.
 Contributors should inspect the current working tree and Git history
