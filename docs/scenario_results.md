@@ -38,7 +38,7 @@ Topics: BN 35% (difficulty 3), VE 40% (difficulty 4), EU 30% (difficulty 3).
 - With this choice: chance of high readiness 1%, chance of high cramming risk 55%.
 - Based on: Exam VerySoon, Subject difficulty Medium, Stress Medium, Sleep Average, Study consistency Medium, Free time High.
 
-**Calendar sessions:** not generated yet (planner and event creation are still in progress).
+**Planned session:** 18:00 to 19:00 (1 h). (These fictional students are not synced to a calendar; `calendar.study_events --write` does that for a real one.)
 
 ## SC2: High mastery, exam further away
 
@@ -70,7 +70,7 @@ Topics: Vectors 85% (difficulty 2), Eigen 80% (difficulty 4), Ortho 90% (difficu
 - With this choice: chance of high readiness 97%, chance of high cramming risk 5%.
 - Based on: Exam Later, Subject difficulty Medium, Stress Low, Sleep Good, Study consistency High, Free time High.
 
-**Calendar sessions:** not generated yet (planner and event creation are still in progress).
+**Planned session:** none (rest). (These fictional students are not synced to a calendar; `calendar.study_events --write` does that for a real one.)
 
 ## SC3: Limited study time and high stress
 
@@ -104,7 +104,7 @@ Topics: Bayes 55% (difficulty 3), RV 60% (difficulty 3), CLT 45% (difficulty 4).
 - With this choice: chance of high readiness 1%, chance of high cramming risk 52%.
 - Based on: Exam Soon, Subject difficulty Hard, Stress High, Sleep Poor, Study consistency Low, Free time Low.
 
-**Calendar sessions:** not generated yet (planner and event creation are still in progress).
+**Planned session:** 18:00 to 19:00 (1 h). (These fictional students are not synced to a calendar; `calendar.study_events --write` does that for a real one.)
 
 ## SC4: Several subjects with exams close together
 
@@ -137,7 +137,7 @@ Topics: BN 50% (difficulty 4), VE 45% (difficulty 5), EU 60% (difficulty 3).
 - With this choice: chance of high readiness 1%, chance of high cramming risk 57%.
 - Based on: Exam VerySoon, Subject difficulty Hard, Stress Medium, Sleep Average, Study consistency Medium, Free time High.
 
-**Calendar sessions:** not generated yet (planner and event creation are still in progress).
+**Planned session:** 15:30 to 16:30 (1 h). (These fictional students are not synced to a calendar; `calendar.study_events --write` does that for a real one.)
 
 ### MATH221 (Linear Algebra): exam in 2 days, 6 free hours left
 
@@ -158,7 +158,7 @@ Topics: Vectors 65% (difficulty 2), Eigen 70% (difficulty 4).
 - With this choice: chance of high readiness 40%, chance of high cramming risk 36%.
 - Based on: Exam VerySoon, Subject difficulty Medium, Stress Medium, Sleep Average, Study consistency Medium, Free time High.
 
-**Calendar sessions:** not generated yet (planner and event creation are still in progress).
+**Planned session:** 16:45 to 17:45 (1 h). (These fictional students are not synced to a calendar; `calendar.study_events --write` does that for a real one.)
 
 ### PHYS101 (Mechanics): exam in 3 days, 5 free hours left
 
@@ -180,7 +180,7 @@ Topics: Kinematics 40% (difficulty 3), Forces 55% (difficulty 3), Energy 50% (di
 - With this choice: chance of high readiness 32%, chance of high cramming risk 39%.
 - Based on: Exam VerySoon, Subject difficulty Medium, Stress Medium, Sleep Average, Study consistency Medium, Free time High.
 
-**Calendar sessions:** not generated yet (planner and event creation are still in progress).
+**Planned session:** 18:00 to 23:00 (5 h). (These fictional students are not synced to a calendar; `calendar.study_events --write` does that for a real one.)
 
 ## Sensitivity: changing evidence for SC1 / COSC329
 

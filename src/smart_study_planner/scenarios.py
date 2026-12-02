@@ -4,8 +4,9 @@ Run:  uv run python -m smart_study_planner.scenarios
 Writes docs/scenario_results.md and docs/figures/scenario_eu.png.
 
 Everything comes from the real pipeline: raw student numbers -> states
-(states.py) -> Bayesian Network -> expected utility -> explanation. This file
-only loops and prints; it contains no decision logic. The CPTs are learned from
+(states.py) -> Bayesian Network -> expected utility -> explanation -> study
+sessions (scheduler/planner.py plan_day). This file only prints; it contains
+no decision or planning logic. The CPTs are learned from
 the project's synthetic data (generator seed 329), so results are reproducible.
 """
 
@@ -20,8 +21,9 @@ from smart_study_planner.data import generator
 from smart_study_planner.data.loader import PROJECT_ROOT, load_students
 from smart_study_planner.data.preprocessing import subject_evidence
 from smart_study_planner.decision.utility import decide_subject
-from smart_study_planner.recommendations.engine import ACTION_LABELS, explain
-from smart_study_planner.states import ACTION_HOURS, remaining_hours
+from smart_study_planner.recommendations.engine import ACTION_LABELS
+from smart_study_planner.scheduler.planner import plan_day
+from smart_study_planner.states import ACTION_HOURS
 
 TODAY = date(2026, 11, 30)
 SCENARIO_FILE = PROJECT_ROOT / "data" / "scenario_students.json"
@@ -46,20 +48,6 @@ def learned_cpts():
     return learn_template_cpds(pd.DataFrame(topic_rows), pd.DataFrame(subject_rows))
 
 
-def run_student(student, learned):
-    """Decide every upcoming subject, nearest exam first, passing on the hours left."""
-    free = student.free_hours_today
-    results = []
-    for subject in student.upcoming_subjects(TODAY):
-        evidence = subject_evidence(student, subject, TODAY, free)
-        decision = decide_subject(subject.subject_id, evidence, learned, free_hours=free)
-        recommendation = explain(decision, free, subject.name)
-        results.append({"subject": subject, "free_before": free,
-                        "decision": decision, "recommendation": recommendation})
-        free = remaining_hours(free, ACTION_HOURS[decision.best_action])
-    return results
-
-
 def sensitivity(student, learned):
     """Vary one subject's DaysToExam and CurrentStress, everything else fixed."""
     subject = student.upcoming_subjects(TODAY)[0]
@@ -82,20 +70,20 @@ def dist(d):
     return " / ".join(pct(d[s]) for s in ["Low", "Medium", "High"])
 
 
-def student_md(student, results):
+def student_md(student, day_plan):
     lines = [f"## {student.student_id}: {student.name}", "", f"**Tests:** {PURPOSE[student.student_id]}", "",
              "| Raw input | Value |", "|---|---|",
              f"| Days studied in last 7 | {student.days_studied_last_7} |",
              f"| Average sleep (h) | {student.avg_sleep_hours} |",
              f"| Stress (1-10) | {student.stress_rating} |",
              f"| Free hours today | {student.free_hours_today} |", ""]
-    for r in results:
-        d, rec, subject = r["decision"], r["recommendation"], r["subject"]
+    for r in day_plan.subject_plans:
+        d, rec, subject = r.decision, r.recommendation, r.subject
         topics = ", ".join(f"{t.topic_id} {t.mastery_percent}% (difficulty {t.difficulty_rating})"
                            for t in subject.topics)
         lines += [
             f"### {subject.subject_id} ({subject.name}): exam in {subject.days_to_exam(TODAY)} days, "
-            f"{r['free_before']} free hours left",
+            f"{r.free_hours_before} free hours left",
             "",
             f"Topics: {topics}.",
             "",
@@ -106,14 +94,17 @@ def student_md(student, results):
         ]
         for a in ACTIONS:
             p = d.posteriors[a]
-            fits = "yes" if a == "Rest" or ACTION_HOURS[a] <= r["free_before"] else "no"
+            fits = "yes" if a == "Rest" or ACTION_HOURS[a] <= r.free_hours_before else "no"
             mark = "**" if a == d.best_action else ""
             lines.append(f"| {mark}{ACTION_LABELS[a]}{mark} | {dist(p['ExamSuccess'])} | "
                          f"{dist(p['PredictedStress'])} | {pct(p['SubjectReadiness']['High'])} | "
                          f"{pct(p['CrammingRisk']['High'])} | {mark}{d.expected_utility[a]:.1f}{mark} | {fits} |")
         lines += ["", f"**Chosen:** {ACTION_LABELS[d.best_action]}. {rec.summary}", ""]
         lines += [f"- {reason}" for reason in rec.reasons]
-        lines += ["", "**Calendar sessions:** not generated yet (planner and event creation are still in progress).", ""]
+        session = (f"{r.session.start:%H:%M} to {r.session.end:%H:%M} ({r.session.hours} h)"
+                   if r.session else "none (rest)")
+        lines += ["", f"**Planned session:** {session}. (These fictional students are not synced to a"
+                  " calendar; `calendar.study_events --write` does that for a real one.)", ""]
     return lines
 
 
@@ -133,17 +124,17 @@ def sensitivity_md(subject, rows):
 
 
 def plot(all_results, path: Path = FIGURE) -> Path:
-    groups = [(s.student_id, r) for s, results in all_results for r in results]
+    groups = [(s.student_id, r) for s, day_plan in all_results for r in day_plan.subject_plans]
     fig = Figure(figsize=(12, 5.5))
     ax = fig.add_subplot()
     width = 0.26
     for i, a in enumerate(ACTIONS):
         xs = [g + (i - 1) * width for g in range(len(groups))]
-        eus = [r["decision"].expected_utility[a] for _, r in groups]
+        eus = [r.decision.expected_utility[a] for _, r in groups]
         bars = ax.bar(xs, eus, width - 0.02, color=COLOURS[a], label=ACTION_LABELS[a])
         for bar, (_, r), eu in zip(bars, groups, eus):
-            chosen = r["decision"].best_action == a
-            fits = a == "Rest" or ACTION_HOURS[a] <= r["free_before"]
+            chosen = r.decision.best_action == a
+            fits = a == "Rest" or ACTION_HOURS[a] <= r.free_hours_before
             if not fits:  # faded + hatched: evaluated, but cannot be chosen
                 bar.set_alpha(0.35)
                 bar.set_hatch("//")
@@ -156,7 +147,7 @@ def plot(all_results, path: Path = FIGURE) -> Path:
     low, high = ax.get_ylim()
     ax.set_ylim(low - 8, high + 10)  # room for labels above/below the bars
     ax.set_xticks(range(len(groups)),
-                  [f"{sid}\n{r['subject'].subject_id}\n({r['free_before']} h free)" for sid, r in groups],
+                  [f"{sid}\n{r.subject.subject_id}\n({r.free_hours_before} h free)" for sid, r in groups],
                   fontsize=9)
     ax.set_ylabel("Expected utility")
     ax.grid(axis="y", color="#e5e5e5", linewidth=0.6)
@@ -173,7 +164,7 @@ def plot(all_results, path: Path = FIGURE) -> Path:
 def main():
     learned = learned_cpts()
     students = load_students(SCENARIO_FILE)
-    all_results = [(s, run_student(s, learned)) for s in students]
+    all_results = [(s, plan_day(s, TODAY, learned)) for s in students]
 
     lines = ["# Scenario results", "",
              "> **Generated** by `uv run python -m smart_study_planner.scenarios`. Do not edit by hand;"
@@ -183,8 +174,8 @@ def main():
              " assumptions, not how real students behave.", "",
              "Utility (D10): ExamSuccess 0/60/100, PredictedStress cost 0/30/80, 2 per study hour.", "",
              "![Expected utility per scenario](figures/scenario_eu.png)", ""]
-    for student, results in all_results:
-        lines += student_md(student, results)
+    for student, day_plan in all_results:
+        lines += student_md(student, day_plan)
     lines += sensitivity_md(*sensitivity(students[0], learned))
 
     RESULTS_MD.write_text("\n".join(lines), encoding="utf-8")

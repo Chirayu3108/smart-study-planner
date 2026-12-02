@@ -13,14 +13,14 @@ should not be edited by hand.
 
 ```bash
 uv sync
-uv run pytest                                    # 195 automated tests
+uv run pytest                                    # 214 automated tests
 uv run python -m smart_study_planner.scenarios   # scenario_results.md + docs/figures/scenario_eu.png
 ```
 
 Both runs are deterministic. Each time, the CPTs are learned from the same
 synthetic data (seed 329).
 
-## 2. Automated tests (195, all passing)
+## 2. Automated tests (214, all passing)
 
 | Area | File | Tests | What is checked |
 |---|---|---|---|
@@ -34,8 +34,10 @@ synthetic data (seed 329).
 | Inference | `test_inference.py` | 16 | Variable Elimination outputs sum to 1, action and evidence change results, invalid evidence rejected |
 | Utility | `test_utility.py` | 7 | Hand-calculated EU, best = maximum, each action reachable, actions that do not fit are never chosen |
 | Explanations | `test_engine.py` | 10 | Text matches the decision, close calls flagged |
-| Calendar | `test_calendar.py` | 15 | Exam parsing, time zones, paging, API errors, missing or denied login (fake calendar, no account needed) |
-| Scenarios | `test_scenarios.py` | 4 | Plans never exceed free hours, nearest exam first, figure written |
+| Planner | `test_planner.py` | 11 | Nearest exam first, hours passed on, never over free time, session times and breaks, finish by 11 pm |
+| Calendar: reading | `test_calendar.py` | 15 | Exam parsing, time zones, paging, API errors, missing or denied login (fake calendar, no account needed) |
+| Calendar: study events | `test_study_events.py` | 9 | Dry run changes nothing, events are tagged, **running twice makes no duplicates**, moved sessions updated, dropped sessions deleted, other students' and exam events untouched (fake calendar) |
+| Scenarios | `test_scenarios.py` | 3 | Every subject planned within free hours, sessions only for study actions, figure written |
 | Plot | `test_network_plot.py` | 5 | Every node has a role, no overlaps, parents above children |
 
 ## 3. Scenario results
@@ -71,8 +73,10 @@ negative EU, because P(stress = High) is 87–99% whatever the student does.
 
 **SC4: three exams, decided nearest first.** The first two subjects get light
 review and the third gets intensive study. In total that is 1 + 1 + 5 = 7
-hours, exactly the student's free time (`test_scenarios.py` checks this never
-goes over). COSC329, the nearest exam, gets *less* study than PHYS101, the
+hours, exactly the student's free time (the planner checks this never goes
+over). With 15-minute breaks that is 7.5 hours, so the planner starts at 15:30
+to finish by 11 pm: COSC329 15:30–16:30, MATH221 16:45–17:45, PHYS101
+18:00–23:00. COSC329, the nearest exam, gets *less* study than PHYS101, the
 furthest one. COSC329 is Hard with its exam tomorrow, so the model expects
 little benefit there (the same "too late" effect as SC1). PHYS101 has 3 days
 and a Medium subject, so intensive study raises P(ExamSuccess = High) from 7%
@@ -134,8 +138,12 @@ Only `DaysToExam` and `CurrentStress` change. Each cell shows the chosen action
 
 ## 5. Not yet tested
 
-- Creating study sessions in Google Calendar (planner and event creation are
-  in progress), including duplicate prevention.
-- Reading and creating events on a real authorized Google account. The calendar
-  tests so far use a fake calendar.
+- **Real Google account run, not yet recorded here.** Reading exams and
+  syncing study events (`uv run python -m smart_study_planner.calendar.study_events --write`)
+  are tested above with a fake calendar. Kinjal reports the real calendar
+  works. Before submission, record here: the test account used, the commands
+  run, screenshots of the exam events read and the study events created, and
+  a second `--write` run showing `keep` (no duplicates).
+- Sessions are planned from 6 pm and do not avoid events already in the
+  calendar.
 - The full Streamlit workflow.
