@@ -9,20 +9,27 @@
 #   delete - one of OUR events that is no longer in the plan
 # Events without our tags (like "EXAM: ..." events) are never touched.
 #
+# sync_exam_events does the same for the exam dates: it adds an all-day
+# "EXAM: <subject>" event, or moves the one it added before. EXAM events
+# that someone made by hand are never changed.
+#
 # Run it with:  uv run python -m smart_study_planner.calendar.study_events
 # That is a DRY RUN: it only prints what it would do. Add --write to really
 # change the calendar. Add --student S2 to plan another sample student.
 
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from googleapiclient.errors import HttpError
 
-from smart_study_planner.calendar.service import CalendarError
+from smart_study_planner.calendar.service import (CalendarError, clean_subject_id, list_events,
+                                                  parse_exam_event)
 
 STUDENT_TAG = "smart_study_student"
 DAY_TAG = "smart_study_day"
 SUBJECT_TAG = "smart_study_subject"
+EXAM_TAG = "smart_study_exam"
+EXAM_COLOUR = "11"  # Google Calendar's red ("Tomato")
 
 
 def event_body(day_plan, plan):
@@ -114,6 +121,69 @@ def sync_study_events(service, day_plan, calendar_id="primary", dry_run=True):
         if not dry_run:
             call(service.events().delete(calendarId=calendar_id, eventId=existing[subject_id]["id"]))
 
+    return changes
+
+
+def exam_body(student, subject):
+    # An all-day "EXAM: <subject>" event, tagged so we know we made it.
+    return {
+        "summary": "EXAM: " + subject.subject_id,
+        "description": subject.name + " exam. Added by Smart Study Planner.",
+        "start": {"date": str(subject.exam_date)},
+        "end": {"date": str(subject.exam_date + timedelta(days=1))},
+        "colorId": EXAM_COLOUR,
+        "extendedProperties": {"private": {
+            STUDENT_TAG: student.student_id,
+            EXAM_TAG: subject.subject_id,
+        }},
+    }
+
+
+def sync_exam_events(service, student, today, calendar_id="primary", dry_run=True):
+    # Put each upcoming exam date into the calendar. Returns a list of (what, subject_id):
+    #   exam create - no EXAM event for this subject yet
+    #   exam update - we added one before, on a different day (or not red yet): fix it
+    #   exam keep   - there is already an EXAM event for this subject on that day
+    #   exam other  - someone made an EXAM event on another day: we leave it alone
+    events = list_events(service, today, today + timedelta(days=366), calendar_id)
+    changes = []
+    for subject in student.subjects:
+        if subject.exam_date < today:
+            continue
+        key = clean_subject_id(subject.subject_id)
+        same_day = False
+        ours = None
+        other_day = False
+        for event in events:
+            exam = parse_exam_event(event)
+            if exam is None or exam[0] != key:
+                continue
+            private = event.get("extendedProperties", {}).get("private", {})
+            made_by_us = (private.get(STUDENT_TAG) == student.student_id
+                          and private.get(EXAM_TAG) == subject.subject_id)
+            if exam[1] == subject.exam_date:
+                same_day = True
+                # One we added before without the red colour: colour it now.
+                if made_by_us and event.get("colorId") != EXAM_COLOUR:
+                    ours = event
+            elif made_by_us:
+                ours = event
+            else:
+                other_day = True
+
+        body = exam_body(student, subject)
+        if ours is not None:
+            changes.append(("exam update", subject.subject_id))
+            if not dry_run:
+                call(service.events().patch(calendarId=calendar_id, eventId=ours["id"], body=body))
+        elif same_day:
+            changes.append(("exam keep", subject.subject_id))
+        elif other_day:
+            changes.append(("exam other", subject.subject_id))
+        else:
+            changes.append(("exam create", subject.subject_id))
+            if not dry_run:
+                call(service.events().insert(calendarId=calendar_id, body=body))
     return changes
 
 

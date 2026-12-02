@@ -16,8 +16,11 @@ import streamlit as st
 
 from smart_study_planner.bayesian_network.inference import load_learned
 from smart_study_planner.bayesian_network.network_plot import FIGURE_PATH
+from smart_study_planner.calendar.auth import CalendarSetupError, get_calendar_service
+from smart_study_planner.calendar.service import CalendarError, apply_exam_dates, read_exam_dates
+from smart_study_planner.calendar.study_events import sync_exam_events, sync_study_events
 from smart_study_planner.data.loader import load_students
-from smart_study_planner.data.models import Student
+from smart_study_planner.data.models import Student, Subject, Topic
 from smart_study_planner.recommendations.engine import ACTION_LABELS
 from smart_study_planner.scheduler.planner import LATEST_END, plan_day
 from smart_study_planner.states import ACTION_HOURS
@@ -53,14 +56,110 @@ def learned_cpts():
     return load_learned()
 
 
-def what_if_student(base: Student) -> Student:
+def what_if_student(base: Student, today) -> Student:
     """The sidebar sliders start at the student's own values; changing them re-plans."""
     st.sidebar.markdown("**What if…** Change an input and the plan updates.")
     days = st.sidebar.slider("Days studied in the last 7", 0, 7, base.days_studied_last_7)
     sleep = st.sidebar.slider("Average sleep (hours)", 3.0, 10.0, float(base.avg_sleep_hours), 0.5)
     stress = st.sidebar.slider("Stress today (1 = calm, 10 = very stressed)", 1, 10, base.stress_rating)
     free = st.sidebar.slider("Free hours today", 0.0, 10.0, float(base.free_hours_today), 0.5)
-    return Student(base.student_id, base.name, days, sleep, stress, free, base.subjects)
+    return Student(base.student_id, base.name, days, sleep, stress, free, edit_subjects(base, today))
+
+
+# Sliders for each subject's exam date and each topic's mastery and difficulty.
+# Changing them shows how the concepts change the chosen action.
+def edit_subjects(base, today):
+    st.sidebar.markdown("**Subjects and topics**")
+    new_subjects = []
+    for subject in base.subjects:
+        # The key includes the starting date, so new calendar dates reset the picker.
+        key = base.student_id + "_" + subject.subject_id + "_" + str(subject.exam_date)
+        with st.sidebar.expander(subject.subject_id + ": " + subject.name):
+            exam_date = st.date_input("Exam date", subject.exam_date, key="exam_" + key)
+            new_topics = []
+            for topic in subject.topics:
+                st.markdown("*" + topic.name + "*")
+                mastery = st.slider("Mastery (%)", 0, 100, int(topic.mastery_percent), 5,
+                                    key="mastery_" + key + "_" + topic.topic_id)
+                difficulty = st.slider("Difficulty (1 = easy, 5 = hard)", 1, 5, topic.difficulty_rating,
+                                       key="difficulty_" + key + "_" + topic.topic_id)
+                new_topics.append(Topic(topic.topic_id, topic.name, difficulty, mastery))
+        new_subjects.append(Subject(subject.subject_id, subject.name, subject.difficulty_rating,
+                                    exam_date, new_topics))
+    return new_subjects
+
+
+# Read the exam dates from Google Calendar once, and keep them until "Read again".
+def calendar_exam_dates(today):
+    saved_key = "calendar_exams_" + str(today)
+    if saved_key not in st.session_state:
+        service = get_calendar_service()  # the first time, a browser opens to log in
+        st.session_state[saved_key] = read_exam_dates(service, today)
+    return st.session_state[saved_key]
+
+
+def use_calendar_exams(student, today):
+    st.sidebar.markdown("**Google Calendar**")
+    if not st.sidebar.checkbox("Use exam dates from Google Calendar",
+                               help="Reads events titled 'EXAM: <subject>', for example 'EXAM: COSC329'."):
+        return
+    if st.sidebar.button("Read again"):
+        st.session_state.pop("calendar_exams_" + str(today), None)
+    try:
+        exam_dates = calendar_exam_dates(today)
+    except (CalendarSetupError, CalendarError) as error:
+        st.sidebar.error("Could not read the calendar: " + str(error))
+        return
+    not_found = apply_exam_dates(student, exam_dates)
+    if len(not_found) == 0:
+        st.sidebar.caption("Every subject's exam date comes from the calendar.")
+    else:
+        st.sidebar.caption("No exam in the calendar for " + ", ".join(not_found)
+                           + ", so the sample date is used.")
+
+
+# Words shown for each change, for a preview and for a real write.
+PREVIEW_WORDS = {"create": "would add", "update": "would move to the new time",
+                 "keep": "already in the calendar", "delete": "would remove (no longer planned)",
+                 "exam create": "would add the exam date", "exam update": "would update the exam event (new date or colour)",
+                 "exam keep": "exam date already in the calendar",
+                 "exam other": "calendar has an exam on another day, made by someone else; not changed"}
+WRITE_WORDS = {"create": "added", "update": "moved to the new time",
+               "keep": "already in the calendar, not added again", "delete": "removed (no longer planned)",
+               "exam create": "exam date added", "exam update": "exam event updated (new date or colour)",
+               "exam keep": "exam date already in the calendar, not added again",
+               "exam other": "calendar has an exam on another day, made by someone else; not changed"}
+
+
+def calendar_section(day_plan):
+    st.header("Add to Google Calendar")
+    st.caption("Sessions go on " + day_plan.day.strftime("%A %-d %B %Y") + ", and each exam date is added "
+               "as an all-day 'EXAM:' event. Running it again does not make duplicates. Only events made "
+               "by this planner are changed, never your own events.")
+    if day_plan.day < date.today():
+        st.warning("This date is in the past. Pick today or a later date to add real sessions.")
+    preview_col, write_col = st.columns(2)
+    preview = preview_col.button("Preview changes")
+    write = write_col.button("Add sessions to my calendar", type="primary")
+    if not preview and not write:
+        return
+    try:
+        service = get_calendar_service()
+        changes = sync_study_events(service, day_plan, dry_run=not write)
+        changes += sync_exam_events(service, day_plan.student, day_plan.day, dry_run=not write)
+    except (CalendarSetupError, CalendarError) as error:
+        st.error("Could not reach the calendar: " + str(error))
+        return
+    if len(changes) == 0:
+        st.info("No study sessions or exams to add.")
+        return
+    words = WRITE_WORDS if write else PREVIEW_WORDS
+    if write:
+        st.success("Calendar updated.")
+    else:
+        st.info("Preview only: nothing was changed.")
+    for what, subject_id in changes:
+        st.markdown("- **" + subject_id + "**: " + words[what])
 
 
 def timeline(day_plan) -> str:
@@ -124,8 +223,9 @@ students = {s.student_id: s for s in load_students()}
 choice = st.sidebar.selectbox("Student", list(students), format_func=lambda i: students[i].name)
 today = st.sidebar.date_input("Plan for", date(2026, 11, 30),
                               help="Sample exam dates are in December 2026.")
+use_calendar_exams(students[choice], today)
 try:
-    student = what_if_student(students[choice])
+    student = what_if_student(students[choice], today)
 except ValueError as error:
     st.sidebar.error(str(error))
     st.stop()
@@ -152,6 +252,7 @@ if resting:
 st.markdown(f'<p class="muted num">{summary}</p>', unsafe_allow_html=True)
 if day_plan.sessions():
     st.markdown(timeline(day_plan), unsafe_allow_html=True)
+calendar_section(day_plan)
 
 # --- One section per subject, in the order they were decided (nearest exam first)
 st.header("How each subject was decided")

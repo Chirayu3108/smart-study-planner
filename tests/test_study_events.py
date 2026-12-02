@@ -8,7 +8,7 @@ import pytest
 
 from fake_calendar import FakeCalendar, http_error
 from smart_study_planner.calendar.service import CalendarError, read_exam_dates
-from smart_study_planner.calendar.study_events import sync_study_events
+from smart_study_planner.calendar.study_events import sync_exam_events, sync_study_events
 from smart_study_planner.data.loader import load_students
 from smart_study_planner.scheduler.planner import DayPlan, StudySession, SubjectPlan
 
@@ -115,3 +115,77 @@ def test_google_error_gives_calendar_error():
     calendar.error = http_error(500)
     with pytest.raises(CalendarError, match="Google Calendar error"):
         sync_study_events(calendar, make_plan({"MATH221": ("LightReview", 18)}), dry_run=False)
+
+
+# --- Exam dates (sample student S1: COSC329, MATH221, ENGL112)
+
+def exam_titles(calendar):
+    titles = []
+    for event in calendar.items:
+        if event["summary"].startswith("EXAM:"):
+            titles.append(event["summary"] + " " + event["start"]["date"])
+    return sorted(titles)
+
+
+def test_exam_dates_are_added_once():
+    calendar = FakeCalendar([])
+    student = load_students()[0]
+    assert sync_exam_events(calendar, student, TODAY, dry_run=True) == [
+        ("exam create", "COSC329"), ("exam create", "MATH221"), ("exam create", "ENGL112")]
+    assert calendar.items == []  # dry run changes nothing
+
+    sync_exam_events(calendar, student, TODAY, dry_run=False)
+    assert exam_titles(calendar) == ["EXAM: COSC329 2026-12-03", "EXAM: ENGL112 2026-12-18",
+                                     "EXAM: MATH221 2026-12-09"]
+    for event in calendar.items:
+        assert event["colorId"] == "11"  # red
+    # The new events are read back as exams.
+    assert read_exam_dates(calendar, TODAY)["COSC329"] == date(2026, 12, 3)
+
+    # Running again adds nothing.
+    changes = sync_exam_events(calendar, student, TODAY, dry_run=False)
+    assert len(calendar.items) == 3
+    for what, subject_id in changes:
+        assert what == "exam keep"
+
+
+def test_changed_exam_date_moves_our_event():
+    calendar = FakeCalendar([])
+    student = load_students()[0]
+    sync_exam_events(calendar, student, TODAY, dry_run=False)
+    student.subjects[0].exam_date = date(2026, 12, 7)
+    changes = sync_exam_events(calendar, student, TODAY, dry_run=False)
+    assert ("exam update", "COSC329") in changes
+    assert "EXAM: COSC329 2026-12-07" in exam_titles(calendar)
+    assert len(calendar.items) == 3
+
+
+def test_exam_events_made_by_hand_are_not_changed():
+    by_hand_same_day = exam_event()  # EXAM: COSC329 on 2026-12-03, S1's date
+    by_hand_other_day = {"id": "exam2", "summary": "EXAM: MATH221", "start": {"date": "2026-12-11"}}
+    calendar = FakeCalendar([by_hand_same_day, dict(by_hand_other_day)])
+    changes = sync_exam_events(calendar, load_students()[0], TODAY, dry_run=False)
+    assert ("exam keep", "COSC329") in changes
+    assert ("exam other", "MATH221") in changes
+    assert ("exam create", "ENGL112") in changes
+    assert by_hand_other_day in calendar.items  # still on its own day
+    assert len(calendar.items) == 3
+
+
+def test_exam_events_do_not_confuse_study_sessions():
+    calendar = FakeCalendar([])
+    sync_exam_events(calendar, load_students()[0], TODAY, dry_run=False)
+    changes = sync_study_events(calendar, make_plan({"COSC329": ("LightReview", 18)}), dry_run=False)
+    assert changes == [("create", "COSC329")]
+    assert len(calendar.items) == 4
+
+
+def test_old_exam_event_without_colour_turns_red():
+    calendar = FakeCalendar([])
+    student = load_students()[0]
+    sync_exam_events(calendar, student, TODAY, dry_run=False)
+    del calendar.items[0]["colorId"]  # like one added before colours existed
+    changes = sync_exam_events(calendar, student, TODAY, dry_run=False)
+    assert ("exam update", "COSC329") in changes
+    assert calendar.items[0]["colorId"] == "11"
+    assert len(calendar.items) == 3
