@@ -1,0 +1,15 @@
+# Theme for app/dashboard.py. Atkinson Hyperlegible: a typeface designed for readability.
+[theme]
+base = "light"
+primaryColor = "#1D2B45"
+backgroundColor = "#F7F8FA"
+secondaryBackgroundColor = "#EEF1F5"
+textColor = "#1D2B45"
+borderColor = "#D9DEE7"
+baseRadius = "4px"
+font = "Atkinson Hyperlegible:https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+headingFontWeights = [700, 700]
+headingFontSizes = ["2.1rem", "1.45rem", "1.15rem"]
+
+[browser]
+gatherUsageStats = false

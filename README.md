@@ -76,6 +76,7 @@ The generator uses a fixed seed, so everyone gets exactly the same data.
 
 | Command | What it does |
 |---|---|
+| `uv run streamlit run app/dashboard.py` | Opens the dashboard in your browser: pick a student and date, change the inputs, see the plan and why (needs step 1 first) |
 | `uv run python -m smart_study_planner.scenarios` | Runs the test scenarios and writes `docs/scenario_results.md` and `docs/figures/scenario_eu.png` |
 | `uv run python -m smart_study_planner.bayesian_network.network_plot` | Redraws `docs/figures/bayesian_network.png` |
 
@@ -120,6 +121,7 @@ src/smart_study_planner/
   scheduler/planner.py       today's plan and session times
   calendar/                  Google login, reading exams, adding study sessions
   scenarios.py               test scenarios and results
+app/dashboard.py             Streamlit dashboard
 tests/                       pytest tests (Google Calendar is faked in tests)
 ```
 

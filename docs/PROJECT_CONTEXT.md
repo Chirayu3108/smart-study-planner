@@ -1024,7 +1024,7 @@ complete when its acceptance criteria in Section 13 pass.
 | 7. Expected utility/decisions | Three actions, utility, comparison | **Complete** | `decision/utility.py`: `decide_subject` (D9), utility values fixed in D10 |
 | 8. Recommendations/planning | Plain-English explanations, study plan | **Complete** | `recommendations/engine.py`, `scheduler/planner.py` (nearest exam first, never over free hours) |
 | 9. Google Calendar integration | OAuth, read exams, create study events | **Complete; screenshots pending** | Read and create tested on an authorized test account, second run made no duplicates (`testing_results.md` §5) |
-| 10. UI and visualization | Dashboard, graph and results display | **Visualization done; UI not started** | Figures in `docs/figures/`; Streamlit chosen (one file, `app/dashboard.py`), not yet added |
+| 10. UI and visualization | Dashboard, graph and results display | **Built; to try in a browser** | `app/dashboard.py` (Streamlit, uses `plan_day` only), 3 headless tests in `test_dashboard.py`; figures in `docs/figures/` |
 | 11. Testing/evaluation | Unit, integration, scenario evidence | **Complete** | 217 tests pass (incl. end to end); four scenarios + sensitivity in `scenario_results.md`, interpreted in `testing_results.md` |
 | 12. Report/presentation | Report, slides, video/demo | **Started** | README written; report, slides and video not started |
 
@@ -1049,7 +1049,7 @@ At this review (`44af020`):
 
 **Still to do before submission:**
 
-1. Streamlit UI (`app/dashboard.py`).
+1. Try the Streamlit dashboard in a browser and take screenshots.
 2. Calendar screenshots (exam events, created study event, second run).
 3. Report, slides and presentation video.
 4. Delete or replace the starter `main.py`.
@@ -1476,9 +1476,8 @@ repository at commit `44af020` (December 1, 2026); the evidence is in brackets.
 As of December 1, 2026 the model, data, decision, planner, calendar and
 testing work is complete (Section 12). The remaining work, in order:
 
-1.  **Streamlit UI** (`app/dashboard.py`): one file that uses `plan_day`
-    and the existing figures. It must not contain a second copy of the
-    recommendation logic. Add `streamlit` with `uv add streamlit`.
+1.  **Try the dashboard in a browser** (`uv run streamlit run app/dashboard.py`)
+    and take screenshots for the report.
 2.  **Calendar screenshots:** the exam events, a created study event, and
     the second `--write` run showing no duplicates.
 3.  **Fresh-clone check:** each team member follows the README from a new
