@@ -1428,31 +1428,43 @@ structure, data, and assumptions.
 ## 19. Definition of done
 
 The project should be considered ready for final demonstration only when
-all of the following are true:
+all of the following are true. Ticked items were checked against the
+repository at commit `44af020` (December 1, 2026); the evidence is in brackets.
 
--   [ ] The approved network contains at least 10 variables and is a
-    valid DAG.
--   [ ] The graph, variables, states, and edges are documented.
--   [ ] Multiple subjects and multiple topics are supported.
--   [ ] Dataset source or simulation method is documented.
--   [ ] Model-ready CSV data is included or reproducibly generated.
--   [ ] At least four CPTs are learned from the data.
--   [ ] More than 10 data points per learned parameter are evidenced and
-    documented.
--   [ ] Laplace smoothing is implemented and explained.
--   [ ] Every CPD is validated and normalized.
--   [ ] Variable Elimination inference works.
--   [ ] Three actions (5-hour study, 1-hour review, rest day) are
-    compared.
--   [ ] Expected utility balances exam success and stress.
--   [ ] The selected action is the maximum-expected-utility action.
--   [ ] Multiple student scenarios are tested and recorded.
--   [ ] Google Calendar exam reading works with authorization.
--   [ ] Study-session event creation works and duplicate behaviour is
-    controlled.
+-   [x] The approved network contains at least 10 variables and is a
+    valid DAG. (16 variable types; `test_network.py` checks the DAG for 1–6 topics)
+-   [x] The graph, variables, states, and edges are documented.
+    (`network_design.md`, `design_decisions.md`, `docs/figures/bayesian_network.png`)
+-   [x] Multiple subjects and multiple topics are supported.
+    (one network per subject, 1–6 topics each; scenario SC4 plans three subjects)
+-   [x] Dataset source or simulation method is documented.
+    (`data_dictionary.md`: synthetic, rules and limitations)
+-   [x] Model-ready CSV data is included or reproducibly generated.
+    (`data/generator.py`, fixed seed 329)
+-   [x] At least four CPTs are learned from the data.
+    (`FutureMastery`, `SubjectReadiness`, `ExamSuccess`, `PredictedStress`)
+-   [x] More than 10 data points per learned parameter are evidenced and
+    documented. (every configuration ≥ 43 rows; `check_data`, `data_dictionary.md` §6)
+-   [x] Laplace smoothing is implemented and explained.
+    (α = 1 in `training.py`; exact values tested; side effect on rare cases in `testing_results.md` §4)
+-   [x] Every CPD is validated and normalized. (`check_model()` and normalization tests)
+-   [x] Variable Elimination inference works. (`inference.py`, `test_inference.py`)
+-   [x] Three actions (5-hour study, 1-hour review, rest day) are
+    compared. (`decision/utility.py`, EU reported for all three)
+-   [x] Expected utility balances exam success and stress. (D10)
+-   [x] The selected action is the maximum-expected-utility action.
+    (among actions that fit the free hours; `test_utility.py`)
+-   [x] Multiple student scenarios are tested and recorded.
+    (four scenarios + sensitivity table in `scenario_results.md`, interpreted in `testing_results.md`)
+-   [x] Google Calendar exam reading works with authorization.
+    (real test account, `testing_results.md` §5)
+-   [x] Study-session event creation works and duplicate behaviour is
+    controlled. (real test account: second run created no duplicate)
 -   [ ] The team has genuine screenshots/graphs/results.
+    Graphs and results exist; calendar screenshots are still to be taken.
 -   [ ] README setup and execution instructions work on both team
-    members' computers.
+    members' computers. README is written; each team member still needs to
+    run it from a fresh clone.
 -   [ ] Report, slides, and presentation/demo are complete.
 -   [ ] Both team members can explain the implementation and its
     limitations.
@@ -1461,27 +1473,26 @@ all of the following are true:
 
 ## 20. Immediate next steps
 
-At the last review, the repository was at an early stage. The
-recommended order for the next work session is:
+As of December 1, 2026 the model, data, decision, planner, calendar and
+testing work is complete (Section 12). The remaining work, in order:
 
-1.  Inspect the latest repository state and confirm what has changed
-    since November 30.
-2.  Finalize the Bayesian Network design and correct the variable-count
-    discrepancy.
-3.  Agree on the final states, multi-subject/topic representation,
-    action semantics, and four learned CPT targets.
-4.  Design the data schema and data dictionary before generating data.
-5.  Implement the data pipeline and generate/prepare the CSV.
-6.  Build and validate the pgmpy model.
-7.  Learn the required CPTs with Laplace smoothing.
-8.  Implement Variable Elimination and scenario tests.
-9.  Implement expected utility and compare the three actions.
-10. Integrate Google Calendar.
-11. Build the user interface and visualizations.
-12. Complete testing, report, slides, and demonstration evidence.
-
-Do not skip directly to the dashboard. The academic value of this
-project is the probabilistic model and decision process.
+1.  **Streamlit UI** (`app/dashboard.py`): one file that uses `plan_day`
+    and the existing figures. It must not contain a second copy of the
+    recommendation logic. Add `streamlit` with `uv add streamlit`.
+2.  **Calendar screenshots:** the exam events, a created study event, and
+    the second `--write` run showing no duplicates.
+3.  **Fresh-clone check:** each team member follows the README from a new
+    clone, then runs `uv run pytest` and the scenarios.
+4.  **Tidy up:** delete or replace the starter `main.py`.
+5.  **Rubric:** find the official COSC 329 rubric and submission details,
+    and update Section 11.3.
+6.  **Report, slides and video:** use `testing_results.md`,
+    `scenario_results.md` and the figures in `docs/figures/`. Include at
+    least one limitation (Section 3.6), for example SC1/SC4's "too late"
+    result or the Laplace smoothing side effect.
+7.  **Practice explaining:** both team members can walk through the
+    pipeline, from evidence to network to expected utility to calendar,
+    and its limitations.
 
 ------------------------------------------------------------------------
 
