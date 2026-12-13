@@ -13,7 +13,7 @@ should not be edited by hand.
 
 ```bash
 uv sync
-uv run pytest                                    # 237 automated tests
+uv run pytest                                    # 240 automated tests
 uv run python -m smart_study_planner.scenarios   # scenario_results.md + docs/figures/scenario_eu.png
 uv run python -m smart_study_planner.model_checks   # model_checks.md
 ```
@@ -21,12 +21,12 @@ uv run python -m smart_study_planner.model_checks   # model_checks.md
 All runs are deterministic. Each time, the CPTs are learned from the same
 synthetic data (seed 329).
 
-## 2. Automated tests (237, all passing)
+## 2. Automated tests (240, all passing)
 
 | Area | File | Tests | What is checked |
 |---|---|---|---|
 | States and bins | `test_states.py` | 66 | D6 bin edges, input validation, round-half-up, `SubjectMastery` mean, workload table |
-| Data model and loader | `test_data.py` | 17 | JSON loading, field errors, multiple subjects and topics, evidence building |
+| Data model and loader | `test_data.py` | 19 | JSON loading, field errors, multiple subjects and topics, evidence building |
 | Generator | `test_generator.py` | 10 | Fixed seed, columns, states, remaining-hours rule |
 | Data coverage | `test_check_data.py` | 4 | Every learned CPT configuration has at least 30 rows; model builds from the data |
 | Graph | `test_network.py` | 18 | Exact edge list, DAG for 1–6 topics, node count `13 + 3T`, invalid topic IDs |
@@ -39,7 +39,7 @@ synthetic data (seed 329).
 | Calendar: reading | `test_calendar.py` | 15 | Exam parsing, time zones, paging, API errors, missing or denied login (fake calendar, no account needed) |
 | Calendar: study events | `test_study_events.py` | 14 | Dry run changes nothing, events are tagged, **running twice makes no duplicates**, moved sessions updated, dropped sessions deleted, other students' and exam events untouched; exam dates added once in red, moved when changed, hand-made exam events never changed (fake calendar) |
 | End to end | `test_end_to_end.py` | 3 | Calendar exams -> model -> plan -> calendar events in one run; second run changes nothing; two students share a calendar (fake calendar) |
-| Dashboard | `test_dashboard.py` | 12 | Runs, sliders change the plan, no dates before today, exams read from and sessions added to the calendar without duplicates, Compare page shows the expected actions (fake calendar) |
+| Dashboard | `test_dashboard.py` | 13 | Runs, sliders change the plan, no dates before today, exams read from and sessions added to the calendar without duplicates, Compare page shows the expected actions (fake calendar) |
 | Scenarios | `test_scenarios.py` | 3 | Every subject planned within free hours, sessions only for study actions, figure written |
 | Model checks | `test_model_checks.py` | 3 | Learned CPTs close to the true probabilities, harder topics change the action, clear decisions stay the same when weights change |
 | Plot | `test_network_plot.py` | 5 | Every node has a role, no overlaps, parents above children |
@@ -170,6 +170,14 @@ study than a far one. Two causes, and two changes (2026-12-02):
   today matters most when the exam is close.
 
 All numbers in sections 3 and 4 are from the model after these changes.
+
+### Bugs found and fixed
+
+| Bug | Cause and fix | File |
+|---|---|---|
+| A 5-hour session was recommended on a day with less than 2 free hours | Stress cannot rise above High, so the extra work looked free. Now only actions that fit can be chosen | `decision/utility.py` |
+| A close exam did not lead to more study | Cramming had no cost, and studying helped equally at any date (see above) | `decision/utility.py`, `data/generator.py` |
+| The demo showed "No upcoming exams" after the sample dates passed | The dates were fixed. Now they move with the day the planner runs | `data/loader.py` |
 
 ## 5. Google Calendar on a real account
 

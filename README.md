@@ -44,16 +44,17 @@ Code paths are inside `src/smart_study_planner/`, except `app/` and `docs/`.
 
 No failing tests. These are the problems we know about:
 
-- **The sample exam dates are fixed** (2 to 18 December 2026). After a date
-  passes, the planner and the dashboard treat that exam as over, and a student
-  with no exams left gets "No upcoming exams". To try the planner later, set
-  new exam dates under *Change the inputs* in the dashboard, or edit
-  `exam_date` in `data/sample_students.json`. The tests, scenarios and *Compare
-  students* use a fixed day (30 November 2026), so they always work.
 - **Sessions can overlap other events.** The planner does not check what is
   already in the calendar.
 - **Old training data is not detected.** If `generator.py` changes, run step 1
   below again, or the planner keeps using the old CSV files.
+
+The sample exams always fall 2 to 18 days after the day you run the planner, so
+the demo has upcoming exams on any date. To use your own exam dates, edit
+`data/sample_students.json` and delete its `demo_day` line.
+
+Fixed bugs, and what caused them, are in
+[docs/testing_results.md](docs/testing_results.md).
 
 ## How it works
 
@@ -139,12 +140,12 @@ again.
 
 ## Testing
 
-`uv run pytest` runs 237 automated tests. They need no Google account (the
+`uv run pytest` runs 240 automated tests. They need no Google account (the
 calendar is faked) and no CSV files (the data is generated in memory).
 
 | What we test | Passes when |
 |---|---|
-| Code | All 237 tests pass |
+| Code | All 240 tests pass |
 | Training data | Every combination of parent states has at least 21 rows, which is more than 10 per parameter (smallest: 43) |
 | Learned tables | Mean error against the generator's true probabilities is under 0.03, and no single error is over 0.15 |
 | Behaviour | Scenarios and student types get the expected actions, and harder topics lead to more study |
