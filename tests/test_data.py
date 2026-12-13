@@ -48,6 +48,24 @@ def test_nearest_exam_comes_first():
     assert ids == ["COSC329", "MATH221", "ENGL112"]
 
 
+def test_sample_exams_stay_ahead_when_the_demo_runs_later():
+    much_later = date(2027, 3, 1)
+    for old, new in zip(load_students(), load_students(today=much_later)):
+        for before, after in zip(old.subjects, new.subjects):
+            assert after.days_to_exam(much_later) == before.days_to_exam(TODAY)
+    # On or before demo_day nothing moves.
+    assert load_students(today=TODAY)[0].subjects[0].exam_date == date(2026, 12, 3)
+
+
+def test_exam_dates_do_not_move_without_demo_day(tmp_path):
+    data = sample_data()
+    del data["demo_day"]
+    path = tmp_path / "students.json"
+    path.write_text(json.dumps(data))
+    student = load_students(path, today=date(2027, 3, 1))[0]
+    assert student.subjects[0].exam_date == date(2026, 12, 3)
+
+
 def test_past_exams_are_left_out():
     student = load_students()[0]
     later = date(2026, 12, 10)  # after the COSC329 and MATH221 exams

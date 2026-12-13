@@ -150,6 +150,13 @@ def test_dates_before_today_cannot_be_picked(app):
         assert picker.min == date(2026, 11, 30)  # not before the planned day
 
 
+def test_demo_still_has_exams_months_later(app, monkeypatch):
+    monkeypatch.setattr(planner, "todays_date", lambda: date(2027, 3, 1))
+    later = AppTest.from_file(APP, default_timeout=60).run()
+    assert not later.exception
+    assert find_text(later, "Exam in 3 days")
+
+
 def test_subject_with_passed_exam_is_shown_not_hidden(app):
     # S2's COSC329 exam is on 2 Dec. Plan for 3 Dec: COSC329 is not planned, but the page says so.
     app.selectbox[0].set_value("S2").run()

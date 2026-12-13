@@ -145,8 +145,8 @@ def format_plan(day_plan):
 
 
 def main():
-    today = date.today()
-    students = load_students()
+    today = todays_date()
+    students = load_students(today=today)
 
     if "--calendar" in sys.argv:
         # Only imported when needed, so the planner works without Google set up.

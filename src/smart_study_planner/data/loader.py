@@ -89,8 +89,23 @@ def read_students(data):
     return students
 
 
-def load_students(path=SAMPLE_STUDENTS_PATH):
+def move_demo_exams(students, demo_day, today):
+    # Keep the sample exams the same number of days away as they were on demo_day.
+    try:
+        days_passed = today - date.fromisoformat(demo_day)
+    except (TypeError, ValueError):
+        raise ValueError("demo_day must be YYYY-MM-DD")
+    if days_passed.days <= 0:
+        return
+    for student in students:
+        for subject in student.subjects:
+            subject.exam_date = subject.exam_date + days_passed
+
+
+def load_students(path=SAMPLE_STUDENTS_PATH, today=None):
     # Load students from a JSON file (the sample file if no path is given).
+    # If today is given and the file has a demo_day, its exam dates move
+    # forward so they are still ahead. Without today they stay as written.
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError("Student data file not found: " + str(path))
@@ -101,4 +116,7 @@ def load_students(path=SAMPLE_STUDENTS_PATH):
         except json.JSONDecodeError as error:
             raise ValueError(str(path) + " is not valid JSON: " + str(error))
 
-    return read_students(data)
+    students = read_students(data)
+    if today is not None and "demo_day" in data:
+        move_demo_exams(students, data["demo_day"], today)
+    return students

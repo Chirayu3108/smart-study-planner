@@ -364,12 +364,12 @@ def welcome_page():
 
 def plan_page(learned):
     # Returns the day plan, so the Statistics tab can use the same student.
-    students = {s.student_id: s for s in load_students()}
+    students = {s.student_id: s for s in load_students(today=todays_date())}
     left, middle, right = st.columns([2, 2, 3])
     choice = left.selectbox("Student", list(students), format_func=lambda i: students[i].name)
     # Plans can only be made for today or a later day, never a day that has passed.
     today = middle.date_input("Plan for", todays_date(), min_value=todays_date(),
-                              help="Sample exam dates are in December 2026.")
+                              help="The sample exams are 2 to 18 days from today.")
     with right:
         use_calendar_exams(students[choice], today)
     try:

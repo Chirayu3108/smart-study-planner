@@ -201,7 +201,7 @@ def main():
 
     today = date.today()
     student = None
-    for s in load_students():
+    for s in load_students(today=today):
         if s.student_id == student_id:
             student = s
     if student is None:

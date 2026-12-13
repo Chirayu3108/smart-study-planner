@@ -1,5 +1,6 @@
 {
-  "_note": "FICTIONAL SAMPLE DATA for demos and tests. Not real students. Exam dates are fixtures until Google Calendar is connected.",
+  "_note": "FICTIONAL SAMPLE DATA for demos and tests. Not real students. Exam dates are fixtures until Google Calendar is connected. The exam dates were written for demo_day; when the app runs later, they move forward by the same number of days, so the demo always has upcoming exams. Delete demo_day to use your own real exam dates.",
+  "demo_day": "2026-11-30",
   "students": [
     {
       "student_id": "S1",
