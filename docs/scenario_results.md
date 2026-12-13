@@ -4,7 +4,7 @@
 >
 > Students are **fictional** (`data/scenario_students.json`), today = 2026-11-30. CPTs are learned from the **synthetic** data (seed 329), so these numbers show what the model does under our assumptions, not how real students behave.
 
-Utility (D10): ExamSuccess 0/60/100, PredictedStress cost 0/30/80, 2 per study hour.
+Utility (D10): ExamSuccess 0/60/100, PredictedStress cost 0/30/80, CrammingRisk cost 0/20/50, 2 per study hour.
 
 ![Expected utility per scenario](figures/scenario_eu.png)
 
