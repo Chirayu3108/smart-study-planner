@@ -13,14 +13,15 @@ should not be edited by hand.
 
 ```bash
 uv sync
-uv run pytest                                    # 230 automated tests
+uv run pytest                                    # 237 automated tests
 uv run python -m smart_study_planner.scenarios   # scenario_results.md + docs/figures/scenario_eu.png
+uv run python -m smart_study_planner.model_checks   # model_checks.md
 ```
 
-Both runs are deterministic. Each time, the CPTs are learned from the same
+All runs are deterministic. Each time, the CPTs are learned from the same
 synthetic data (seed 329).
 
-## 2. Automated tests (230, all passing)
+## 2. Automated tests (237, all passing)
 
 | Area | File | Tests | What is checked |
 |---|---|---|---|
@@ -38,8 +39,9 @@ synthetic data (seed 329).
 | Calendar: reading | `test_calendar.py` | 15 | Exam parsing, time zones, paging, API errors, missing or denied login (fake calendar, no account needed) |
 | Calendar: study events | `test_study_events.py` | 14 | Dry run changes nothing, events are tagged, **running twice makes no duplicates**, moved sessions updated, dropped sessions deleted, other students' and exam events untouched; exam dates added once in red, moved when changed, hand-made exam events never changed (fake calendar) |
 | End to end | `test_end_to_end.py` | 3 | Calendar exams -> model -> plan -> calendar events in one run; second run changes nothing; two students share a calendar (fake calendar) |
-| Dashboard | `test_dashboard.py` | 8 | Runs, sliders change the plan, no dates before today, exams read from and sessions added to the calendar without duplicates, Compare page shows the expected actions (fake calendar) |
+| Dashboard | `test_dashboard.py` | 12 | Runs, sliders change the plan, no dates before today, exams read from and sessions added to the calendar without duplicates, Compare page shows the expected actions (fake calendar) |
 | Scenarios | `test_scenarios.py` | 3 | Every subject planned within free hours, sessions only for study actions, figure written |
+| Model checks | `test_model_checks.py` | 3 | Learned CPTs close to the true probabilities, harder topics change the action, clear decisions stay the same when weights change |
 | Plot | `test_network_plot.py` | 5 | Every node has a role, no overlaps, parents above children |
 
 ## 3. Scenario results
@@ -99,6 +101,17 @@ Only `DaysToExam` and `CurrentStress` change. Each cell shows the chosen action
   cost (up to 80) outweighs the extra success.
 - **The evidence changes the decision; it is not hard-coded.**
 
+### Changing topic difficulty, weights and smoothing
+
+[`model_checks.md`](model_checks.md) has the numbers. In short:
+
+- **Harder topics lead to more study.** For the SC1 student, Easy or Medium
+  topics give light review and Hard topics give intensive study.
+- **The learned CPTs are accurate.** Their mean error against the generator's
+  true probabilities is 0.005 to 0.022.
+- **Close decisions depend on the weights.** Changing one setting changes 0 to
+  4 of the 10 decisions. Rest for well-prepared students never changes.
+
 ## 4. Limitations and surprising results
 
 1. **Many decisions are close calls.** In 3 of the 6 scenario decisions (SC1,
@@ -113,7 +126,9 @@ Only `DaysToExam` and `CurrentStress` change. Each cell shows the chosen action
 3. **The time states are coarse.** The remaining-hours rule only matters when
    free time crosses the 2 h or 5 h boundary. In SC4 it does (7 h, then 2 h,
    then 1 h), but 7, 6 and 5 free hours would all look the same to the model.
-4. **Very hard topics with low mastery get rest.** With every topic at
+4. **Very hard topics with low mastery can get rest.** This only happens when study
+   consistency is low or sleep is poor. For example, with low consistency,
+   average sleep, a hard subject, every topic at
    difficulty 5 and 20% mastery and the exam in 2 days, intensive study only
    raises P(ExamSuccess = Medium or High) from 26% to 37%. That is not worth
    5 hours and the extra stress, so the model judges that the student cannot

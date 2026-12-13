@@ -20,6 +20,41 @@ high stress and of last-minute cramming, compares three actions with
 
 ![One subject's Bayesian Network](docs/figures/bayesian_network.png)
 
+## Project status
+
+**Status: complete.** Every feature in our project plan works and is tested.
+
+| Planned feature | Status | Code | How it is tested |
+|---|---|---|---|
+| Bayesian Network with 10+ variables (we have 16) | Done | `bayesian_network/network.py` | `test_network.py`, `test_network_plot.py` |
+| Simulated student data, saved as CSV, 10+ data points per learned parameter | Done | `data/generator.py`, `data/check_data.py` | `test_generator.py`, `test_check_data.py` |
+| Hand-written CPTs for the remaining variables | Done | `bayesian_network/cpds.py`, `states.py` | `test_cpds.py`, `test_states.py` |
+| Four CPTs learned from data with Laplace smoothing | Done | `bayesian_network/training.py` | `test_training.py`, `test_model_checks.py` |
+| Variable Elimination with query variables and evidence | Done | `bayesian_network/inference.py` | `test_inference.py` |
+| Three actions, utility function, best action by expected utility | Done | `decision/utility.py` | `test_utility.py` |
+| Google Calendar: read exam dates, schedule sessions | Done | `calendar/`, `scheduler/planner.py` | `test_calendar.py`, `test_study_events.py`, `test_planner.py`, `test_end_to_end.py`, and by hand on a test account |
+| Different student scenarios and exam timelines | Done | `scenarios.py`, `model_checks.py` | `test_scenarios.py`, `test_model_checks.py` |
+| Results as graphs and screenshots | Done | `docs/figures/` | |
+| *Extra:* dashboard | Done | `app/dashboard.py` | `test_dashboard.py` |
+| *Extra:* plain-English explanations | Done | `recommendations/engine.py` | `test_engine.py` |
+
+Code paths are inside `src/smart_study_planner/`, except `app/` and `docs/`.
+
+### Known issues
+
+No failing tests. These are the problems we know about:
+
+- **The sample exam dates are fixed** (2 to 18 December 2026). After a date
+  passes, the planner and the dashboard treat that exam as over, and a student
+  with no exams left gets "No upcoming exams". To try the planner later, set
+  new exam dates under *Change the inputs* in the dashboard, or edit
+  `exam_date` in `data/sample_students.json`. The tests, scenarios and *Compare
+  students* use a fixed day (30 November 2026), so they always work.
+- **Sessions can overlap other events.** The planner does not check what is
+  already in the calendar.
+- **Old training data is not detected.** If `generator.py` changes, run step 1
+  below again, or the planner keeps using the old CSV files.
+
 ## How it works
 
 1. **Student data** (`data/sample_students.json`): study habits, sleep, stress,
@@ -81,6 +116,7 @@ The generator uses a fixed seed, so everyone gets exactly the same data.
 | Command | What it does |
 |---|---|
 | `uv run python -m smart_study_planner.scenarios` | Runs the test scenarios and writes `docs/scenario_results.md` and `docs/figures/scenario_eu.png` |
+| `uv run python -m smart_study_planner.model_checks` | Checks the accuracy of the learned tables, the effect of topic difficulty and the sensitivity to the utility weights; writes `docs/model_checks.md` |
 | `uv run python -m smart_study_planner.bayesian_network.network_plot` | Redraws `docs/figures/bayesian_network.png` |
 
 ## Dashboard
@@ -100,6 +136,26 @@ again.
 | **Statistics** | *This student*: summary numbers and charts for the student set up in *Plan your study*. *Compare students*: four kinds of student with the same exam (struggling, steady, advanced, overwhelmed) get different plans |
 
 ![Dashboard welcome tab](docs/figures/dashboard_welcome.png)
+
+## Testing
+
+`uv run pytest` runs 237 automated tests. They need no Google account (the
+calendar is faked) and no CSV files (the data is generated in memory).
+
+| What we test | Passes when |
+|---|---|
+| Code | All 237 tests pass |
+| Training data | Every combination of parent states has at least 21 rows, which is more than 10 per parameter (smallest: 43) |
+| Learned tables | Mean error against the generator's true probabilities is under 0.03, and no single error is over 0.15 |
+| Behaviour | Scenarios and student types get the expected actions, and harder topics lead to more study |
+| Google Calendar | Exams are read, sessions are added, and a second run adds no duplicates |
+
+**Data used:** the training CSVs are recreated exactly by step 1 above and
+described in [docs/data_dictionary.md](docs/data_dictionary.md). The test
+students are in [data/](data/). Results:
+[testing_results.md](docs/testing_results.md),
+[scenario_results.md](docs/scenario_results.md) and
+[model_checks.md](docs/model_checks.md).
 
 ## Google Calendar (optional)
 
@@ -151,6 +207,7 @@ src/smart_study_planner/
   scheduler/planner.py       today's plan and session times
   calendar/                  Google login, reading exams, adding study sessions
   scenarios.py               test scenarios and results
+  model_checks.py            accuracy, topic difficulty and sensitivity checks
 app/dashboard.py             Streamlit dashboard (Welcome, Plan your study, Statistics)
 tests/                       pytest tests (Google Calendar is faked in tests)
 ```
@@ -159,11 +216,13 @@ tests/                       pytest tests (Google Calendar is faked in tests)
 
 | File | Contents |
 |---|---|
+| [docs/report/](docs/report/) | Final report (Word) |
 | [docs/design_decisions.md](docs/design_decisions.md) | Every design choice (D1-D10) and why |
 | [docs/network_design.md](docs/network_design.md) | Variables, states, edges, diagram |
 | [docs/data_dictionary.md](docs/data_dictionary.md) | How the synthetic data is made, every column, limitations |
 | [docs/calendar_setup.md](docs/calendar_setup.md) | Connecting Google Calendar |
 | [docs/scenario_results.md](docs/scenario_results.md) | Numbers from the test scenarios (generated) |
+| [docs/model_checks.md](docs/model_checks.md) | Accuracy, topic difficulty and sensitivity results (generated) |
 | [docs/testing_results.md](docs/testing_results.md) | What the tests and scenarios show, and limitations |
 
 ## Limitations
@@ -174,8 +233,8 @@ tests/                       pytest tests (Google Calendar is faked in tests)
   better combined plan.
 - The planner plans one day at a time.
 - See `docs/testing_results.md` for surprising results we found, such as the
-  model choosing rest for very hard topics with low mastery, and for what we
-  changed after the first results.
+  model choosing rest for a student with very hard topics, low mastery and poor
+  study or sleep habits, and for what we changed after the first results.
 
 ## Team
 
